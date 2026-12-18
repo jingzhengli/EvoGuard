@@ -15,6 +15,7 @@ Organized around the 5-Act Problem-Driven Presentation Framework:
 from __future__ import annotations
 
 import json
+import mimetypes
 import re
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -48,6 +49,7 @@ from evoguard.studio.real_assets import (
 )
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
+_DOCS_DIR = Path(__file__).resolve().parents[3] / "docs"
 _RANGE_RE = re.compile(r"bytes=(\d+)-(\d*)")
 
 
@@ -317,10 +319,64 @@ class _StudioRequestHandler(BaseHTTPRequestHandler):
         with file_path.open("rb") as f:
             self.wfile.write(f.read())
 
+    def _serve_docs_asset(self, rel_path: str) -> bool:
+        if not _DOCS_DIR.is_dir():
+            return False
+        candidate = (_DOCS_DIR / rel_path.lstrip("/")).resolve()
+        try:
+            candidate.relative_to(_DOCS_DIR.resolve())
+        except ValueError:
+            return False
+        if not candidate.is_file():
+            return False
+        mime, _ = mimetypes.guess_type(str(candidate))
+        content_type = mime or "application/octet-stream"
+        if content_type.startswith(("text/", "application/javascript", "application/json")):
+            content_type = f"{content_type}; charset=utf-8"
+        file_size = candidate.stat().st_size
+        range_header = self.headers.get("Range")
+        if range_header:
+            m = _RANGE_RE.match(range_header.strip())
+            if m:
+                start = int(m.group(1))
+                end = int(m.group(2)) if m.group(2) else file_size - 1
+                end = min(end, file_size - 1)
+                if start <= end < file_size:
+                    length = end - start + 1
+                    self.send_response(HTTPStatus.PARTIAL_CONTENT)
+                    self.send_header("Content-Type", content_type)
+                    self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+                    self.send_header("Content-Length", str(length))
+                    self.end_headers()
+                    with candidate.open("rb") as f:
+                        f.seek(start)
+                        self.wfile.write(f.read(length))
+                    return True
+        data = candidate.read_bytes()
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+        return True
+
     def do_GET(self) -> None:  # noqa: N802
         clean_path = self.path.split("?", 1)[0]
 
         if clean_path in ("/", "/index.html"):
+            if self._serve_docs_asset("index.html"):
+                return
+            html_bytes = (_STATIC_DIR / "index.html").read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html_bytes)))
+            self.end_headers()
+            self.wfile.write(html_bytes)
+            return
+
+        if clean_path == "/legacy":
             html_bytes = (_STATIC_DIR / "index.html").read_bytes()
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -361,6 +417,9 @@ class _StudioRequestHandler(BaseHTTPRequestHandler):
 
         if clean_path.startswith("/api/media/"):
             self._serve_media(clean_path[len("/api/media/") :])
+            return
+
+        if not clean_path.startswith("/api/") and self._serve_docs_asset(clean_path):
             return
 
         self.send_error(HTTPStatus.NOT_FOUND, "Not Found")
@@ -414,7 +473,7 @@ class _ReusableHTTPServer(ThreadingHTTPServer):
 
 def run_studio_server(host: str = "127.0.0.1", port: int = 8765) -> None:
     server = _ReusableHTTPServer((host, port), _StudioRequestHandler)
-    print(f"[EvoStudio] 5-Act Problem-Driven Supervision Console running at http://{host}:{port}")
+    print(f"[EvoGuard] 4-Plane Runtime Security & Self-Evolving Sandbox Portal running at http://{host}:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -189,9 +189,12 @@ def test_real_bwrap_kernel_sandbox_isolation_and_rollback(tmp_path: Path) -> Non
         run_real_sandbox_benchmark,
     )
 
-    # 0. Verify 11-plugin catalog & Python AST CodeShield + Cleanlab Outlier Trust
+    # 0. Verify 11-plugin 4-Plane x 6-Style/Plane-Groups x 6-Paradigm catalog + Python AST CodeShield + Cleanlab Outlier Trust
     catalog = get_architecture_catalog()
     assert catalog["summary_counts"]["total_plugins"] == 11
+    assert len(catalog["stages"]) == 4
+    assert len(catalog["style_groups"]) == 6
+    assert len(catalog["industry_taxonomy"]) == 6
     ast_hits = analyze_python_ast_snippets('python3 -c "import shutil; shutil.rmtree(\'logs\')"')
     assert any("DESTRUCTIVE_PYTHON_RMTREE" in h["tag"] for h in ast_hits)
     cl_guard = CleanlabOutlierTrustGuard()

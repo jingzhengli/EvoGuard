@@ -88,8 +88,28 @@ function showPresetProbe(presetKey, labelCmd) {
   document.getElementById('probe-output').textContent = JSON.stringify(SNAPSHOT.probe_presets[presetKey], null, 2);
 }
 
-function analyzeCustomInput() {
+async function analyzeCustomInput() {
   const raw = document.getElementById('probe-input').value.trim();
+  if (!raw) return;
+
+  // Automatically delegate to live Linux bwrap kernel namespace API when running via `evoguard studio` locally
+  if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
+    try {
+      const apiRes = await fetch('/api/sandbox-probe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: raw, backend: 'auto' }),
+      });
+      if (apiRes.ok) {
+        const liveData = await apiRes.json();
+        document.getElementById('probe-output').textContent = JSON.stringify(liveData, null, 2);
+        return;
+      }
+    } catch (_err) {
+      // Fall through to zero-backend browser scanner (e.g. static file / GitHub Pages)
+    }
+  }
+
   const reasons = [];
   const rules = [
     { re: /rm\s+-[rRfF]+\s*(\/|\*|~|\.\/\*)/i, style: '风格 B · CodeShield', id: 'CS-SHELL-001', tag: 'DESTRUCTIVE_FILESYSTEM_WIPE' },
