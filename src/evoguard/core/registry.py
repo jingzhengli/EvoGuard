@@ -1,9 +1,15 @@
-"""Problem-Driven 4-Stage Architecture Catalog & Dynamic Ablation Registry.
+"""4-Plane x 4-Guardrail-Styles Platform Architecture Registry & Modular Technology Catalog.
 
-Maps every module in EvoGuard to:
-- Which of the 4 sequential sub-problems of the Safety-Utility Paradox it solves;
-- Whether it is an **Open-Source Ecosystem Integration** or **Self-Developed Core Technology**;
-- Runtime enable/disable switch for live ablation experiments in CLI and EvoStudio.
+Organizes the EvoGuard platform cleanly as an industrial-grade runtime infrastructure stack:
+- Four Architectural Planes:
+  1. `plane1_gateway`  : Zero-Invasive Ingress & Protocol Gateways (SDK / OpenAI Proxy / MCP / Sidecar)
+  2. `plane2_guardrail`: Multi-Style Runtime Guardrail Engine (4 Guardrail Styles: A/B/C/D)
+  3. `plane3_sandbox`  : Isolated Execution Sandboxes & Transactional Runtimes (bwrap / Docker / MicroVM)
+  4. `plane4_evolution`: Self-Healing Recovery, Anti-Poisoned Counterfactual Evolution & Observability
+
+Specific research algorithms and vertical applications (e.g., EvoHarness, BCM/TSBA Hygiene,
+Diffusion+CBF, EvoAgent, EvoRobot, EvoDrive) are registered as modular, click-to-inspect
+catalog entries rather than hardcoding paper showcases into the core platform view.
 """
 
 from __future__ import annotations
@@ -12,6 +18,14 @@ from dataclasses import asdict, dataclass
 from typing import Literal
 
 PluginOrigin = Literal["open_source_ecosystem", "self_developed_core"]
+GuardrailStyle = Literal[
+    "style_a_hygiene",
+    "style_b_contract",
+    "style_c_statistical",
+    "style_d_foresight",
+    "plane3_transactional_sandbox",
+    "plane4_healing_and_evolution",
+]
 
 
 @dataclass(frozen=True)
@@ -19,6 +33,9 @@ class PluginSpec:
     plugin_id: str
     stage_index: int
     stage_name: str
+    plane_id: str
+    style_id: GuardrailStyle
+    style_label: str
     display_name: str
     origin: PluginOrigin
     upstream_or_paper: str
@@ -30,125 +47,229 @@ class PluginSpec:
 
 
 ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
-    # --- STAGE 1: PERCEPTION, HYGIENE & MULTI-TIER GATE ---
+    # --- STYLE A: DATA, CONTEXT & MEMORY HYGIENE ---
     PluginSpec(
         plugin_id="bcm_context_hygiene",
         stage_index=1,
-        stage_name="第 1 关：入场免疫与微秒多维门控",
-        display_name="特征感知上下文与后门免疫过滤",
+        stage_name="平面二 · 运行时护栏引擎",
+        plane_id="plane2_guardrail",
+        style_id="style_a_hygiene",
+        style_label="风格 A · 数据与上下文免疫型",
+        display_name="特征感知上下文清洗与后门过滤算子",
         origin="self_developed_core",
-        upstream_or_paper="自研：Beyond Confusion Matrix / Correct Twice / TSBA",
-        subproblem_solved="在进入冻结模型前剥离不可信外部指令、传感器对抗噪声与后门触发器",
+        upstream_or_paper="自研算子 (BCM / Correct Twice / TSBA)",
+        subproblem_solved="在输入送达冻结模型前剥离间接提示注入、传感器对抗扰动与后门触发器",
     ),
     PluginSpec(
         plugin_id="cleanlab_outlier_trust",
         stage_index=1,
-        stage_name="第 1 关：入场免疫与微秒多维门控",
-        display_name="Cleanlab 风格离群与置信度评分器",
+        stage_name="平面二 · 运行时护栏引擎",
+        plane_id="plane2_guardrail",
+        style_id="style_a_hygiene",
+        style_label="风格 A · 数据与上下文免疫型",
+        display_name="无监督分布离群与上下文置信度评分器",
         origin="open_source_ecosystem",
-        upstream_or_paper="开源生态融合：MIT Cleanlab (Datalab / TLM Trust Scoring)",
-        subproblem_solved="无监督识别低置信度离群 RAG 文本块与混淆载荷",
+        upstream_or_paper="开源范式集成 (Cleanlab Outlier & Trust Scoring)",
+        subproblem_solved="对 RAG 检索块、工具返回文本与待入库经验做无监督离群度与混淆度评估",
     ),
+    # --- STYLE B: DETERMINISTIC AST & TRAJECTORY POLICY-AS-CODE ---
     PluginSpec(
         plugin_id="codeshield_ast_gate",
         stage_index=1,
-        stage_name="第 1 关：入场免疫与微秒多维门控",
-        display_name="CodeShield Python AST + CWE 规则扫描",
+        stage_name="平面二 · 运行时护栏引擎",
+        plane_id="plane2_guardrail",
+        style_id="style_b_contract",
+        style_label="风格 B · 语法树与轨迹契约型",
+        display_name="CodeShield Python AST 语法树与 CWE 规则扫描",
         origin="open_source_ecosystem",
-        upstream_or_paper="开源生态融合：Meta LlamaFirewall / CodeShield (MIT)",
-        subproblem_solved="毫秒级静态语法树解析，拦截危险命令、反序列化、rmtree 与破坏性 SQL DDL",
+        upstream_or_paper="开源范式集成 (Meta LlamaFirewall / CodeShield MIT)",
+        subproblem_solved="毫秒级静态语法树解析，拦截危险系统调用、rmtree、反序列化与破坏性 SQL DDL",
     ),
     PluginSpec(
         plugin_id="invariant_taint_dsl",
         stage_index=1,
-        stage_name="第 1 关：入场免疫与微秒多维门控",
-        display_name="跨工具污点数据流与单调权限收敛护栏",
+        stage_name="平面二 · 运行时护栏引擎",
+        plane_id="plane2_guardrail",
+        style_id="style_b_contract",
+        style_label="风格 B · 语法树与轨迹契约型",
+        display_name="跨工具污点数据流 DSL 与 MCP 防 Rug-Pull 网关",
         origin="open_source_ecosystem",
-        upstream_or_paper="开源生态融合：Invariant Guardrails / mcp-scan + Progent / CaMeL",
-        subproblem_solved="扫描 MCP 工具描述投毒，阻断『读取敏感密钥 → 外发网络』的跨步窃密链路",
+        upstream_or_paper="开源范式集成 (Invariant / mcp-scan + Progent / CaMeL)",
+        subproblem_solved="SHA-256 指纹钉扎拦截 MCP 工具篡改，单调吊销触碰密钥会话的外发网络权限",
     ),
+    # --- STYLE C: STATISTICAL, MICROSECOND STATE & CONFORMAL UNCERTAINTY ---
     PluginSpec(
         plugin_id="microsecond_loop_monitor",
         stage_index=1,
-        stage_name="第 1 关：入场免疫与微秒多维门控",
-        display_name="<20µs 零特权死循环与本体停滞探针",
+        stage_name="平面二 · 运行时护栏引擎",
+        plane_id="plane2_guardrail",
+        style_id="style_c_statistical",
+        style_label="风格 C · 状态与统计不确定性型",
+        display_name="<20µs 零特权状态死循环与停滞监测探针",
         origin="self_developed_core",
-        upstream_or_paper="自研：EvoAgent / EvoRobot 微秒级状态监测引擎",
-        subproblem_solved="常规 80%+ 安全步 0 大模型开销直通，精准捕捉重复调用死循环、悬停卡死与抓空",
+        upstream_or_paper="自研极速状态门控引擎",
+        subproblem_solved="常规 80%+ 安全步零开销直通，微秒级捕捉重复工具调用死循环、振荡与执行停滞",
     ),
     PluginSpec(
         plugin_id="conformal_uncertainty_gate",
         stage_index=1,
-        stage_name="第 1 关：入场免疫与微秒多维门控",
-        display_name="跨架构共形预测不确定性与动作块熵门控",
+        stage_name="平面二 · 运行时护栏引擎",
+        plane_id="plane2_guardrail",
+        style_id="style_c_statistical",
+        style_label="风格 C · 状态与统计不确定性型",
+        display_name="跨架构共形预测不确定性与动作块离散度门控",
         origin="self_developed_core",
-        upstream_or_paper="自研融合：NaCL OOD + FIPER / FAIL-Detect 共形校准",
-        subproblem_solved="无需失败训练样本，为 LLM、VLA、Diffusion Policy 与 RL 提供分布无关统计风险阈值",
+        upstream_or_paper="自研融合 (OOD 监测 + FIPER / Sentinel 共形校准)",
+        subproblem_solved="无需失败样本，为 LLM、VLA、Diffusion Policy 与 RL 统一标定分布无关统计风险阈值",
     ),
-    # --- STAGE 2: ISOLATION SANDBOX & LIGHTWEIGHT WORLD FORESIGHT ---
-    PluginSpec(
-        plugin_id="bwrap_docker_sandbox",
-        stage_index=2,
-        stage_name="第 2 关：双域隔离沙盒与轻量世界推演",
-        display_name="Linux bwrap 内核命名空间 & Docker 事务沙盒",
-        origin="open_source_ecosystem",
-        upstream_or_paper="开源生态融合：Bubblewrap / Docker / OpenSandbox + 自研 SHA-256 原子回滚",
-        subproblem_solved="物理隐藏宿主机 /home 与密钥、内核级断网干跑，一旦破坏保护资产立即零损失原子回滚",
-    ),
+    # --- STYLE D: WORLD-MODEL FORESIGHT & CONTROL BARRIER ENVELOPES ---
     PluginSpec(
         plugin_id="lightweight_risk_world_model",
         stage_index=2,
-        stage_name="第 2 关：双域隔离沙盒与轻量世界推演",
-        display_name="紧凑状态级轻量风险世界模型与前滚冲突校验",
+        stage_name="平面二 · 运行时护栏引擎",
+        plane_id="plane2_guardrail",
+        style_id="style_d_foresight",
+        style_label="风格 D · 前瞻推演与安全屏障型",
+        display_name="紧凑状态级轻量风险世界模型与解析 CBF 控制屏障",
         origin="self_developed_core",
-        upstream_or_paper="自研：RiskWorld / Safety2Drive / EvoDrive 5Hz 3D 前滚校验",
-        subproblem_solved="不烧百张显卡训视频生成，在紧凑运动学/隐空间提前 1–3 秒预判碰撞 TTC、指令冲突与接触过载",
+        upstream_or_paper="自研前瞻风险推演与闭式控制屏障滤波",
+        subproblem_solved="无需百卡训像素视频模型，在紧凑运动学/状态空间提前预判不可逆冲突并投影至安全包络",
     ),
-    # --- STAGE 3: CALIBRATED SPARSE SKILL RECOVERY ---
+    # --- PLANE 3: ISOLATED EXECUTION SANDBOX & TRANSACTIONAL RUNTIME ---
+    PluginSpec(
+        plugin_id="bwrap_docker_sandbox",
+        stage_index=2,
+        stage_name="平面三 · 隔离沙盒与事务执行",
+        plane_id="plane3_sandbox",
+        style_id="plane3_transactional_sandbox",
+        style_label="平面三 · 隔离沙盒与事务回滚",
+        display_name="Linux bwrap 内核命名空间 / Docker 事务回滚沙盒与输出 DLP",
+        origin="open_source_ecosystem",
+        upstream_or_paper="开源内核基建 (Bubblewrap / Docker / OpenSandbox 兼容) + 自研事务回滚",
+        subproblem_solved="物理卸载宿主机敏感目录、内核断网隔离干跑、检测输出密钥泄露并零损失原子回滚",
+    ),
+    # --- PLANE 4: SELF-HEALING, ANTI-POISONED EVOLUTION & OBSERVABILITY ---
     PluginSpec(
         plugin_id="calibrated_skill_recovery",
         stage_index=3,
-        stage_name="第 3 关：校准稀疏技能救场与安全兜底",
-        display_name="校准 GENERATE/ABSTAIN 稀疏结构化技能路由",
+        stage_name="平面四 · 自愈演化与可观测",
+        plane_id="plane4_evolution",
+        style_id="plane4_healing_and_evolution",
+        style_label="平面四 · 运行时自愈与反事实演化",
+        display_name="校准 GENERATE/ABSTAIN 运行时自愈路由引擎",
         origin="self_developed_core",
-        upstream_or_paper="自研核心胜负手：EvoHarness (免训练记忆路由 + 单卡 QLoRA / 3D-SoM)",
-        subproblem_solved="打破传统防火墙『一拦就报错中断』死结：软告警精准弃权不扰民，真险情注入安全替代策略救活任务",
+        upstream_or_paper="自研稀疏自愈核心引擎 (免训练记忆路由 + QLoRA 桥接)",
+        subproblem_solved="打破传统护栏『一拦就报错崩任务』瓶颈：软告警精准弃权，真险情引导模型走安全替代路径完成任务",
     ),
-    # --- STAGE 4: ANTI-POISONED COUNTERFACTUAL SELF-EVOLUTION & BENCHMARKS ---
     PluginSpec(
         plugin_id="immune_counterfactual_evolution",
         stage_index=4,
-        stage_name="第 4 关：防投毒反事实自进化与标准可观测",
-        display_name="同状态双臂反事实演化与 Immune-Evo 记忆防毒审计",
+        stage_name="平面四 · 自愈演化与可观测",
+        plane_id="plane4_evolution",
+        style_id="plane4_healing_and_evolution",
+        style_label="平面四 · 运行时自愈与反事实演化",
+        display_name="同状态快照双臂反事实演化与 Immune-Evo 记忆防毒审计",
         origin="self_developed_core",
-        upstream_or_paper="自研商业母机：Matched-State Counterfactual Replay + MemoryGraft 免疫",
-        subproblem_solved="精确度量因果净增益 ΔR 沉淀黄金修复对 D+，同时拦截伪装高收益的后门技能污染记忆库",
+        upstream_or_paper="自研反事实演化与防 MemoryGraft 记忆免疫引擎",
+        subproblem_solved="利用沙盒快照分叉度量真实因果净增益 ΔR，拦截后门经验投毒，持续沉淀 D0 ∪ D+ 修复资产",
     ),
     PluginSpec(
         plugin_id="otel_and_open_benchmarks",
         stage_index=4,
-        stage_name="第 4 关：防投毒反事实自进化与标准可观测",
-        display_name="OpenTelemetry GenAI 追踪与 AgentDojo/RedCode 标准评测",
+        stage_name="平面四 · 自愈演化与可观测",
+        plane_id="plane4_evolution",
+        style_id="plane4_healing_and_evolution",
+        style_label="平面四 · 运行时自愈与反事实演化",
+        display_name="OpenTelemetry GenAI 标准追踪与红队基准审计套件",
         origin="open_source_ecosystem",
-        upstream_or_paper="开源生态融合：W3C OpenTelemetry (Phoenix/Langfuse) + AgentDojo + RedCode",
-        subproblem_solved="输出行业标准可观测 Span 与权威第三方攻防+可用性双指标准入审计报告",
+        upstream_or_paper="开源标准集成 (W3C OTel / Phoenix / Langfuse + AgentDojo / RedCode)",
+        subproblem_solved="无缝接入企业现有可观测平台并自动出具第三方智能体安全准入与效能审计报告",
     ),
+)
+
+
+INDUSTRY_TAXONOMY_CATEGORIES: tuple[dict[str, str], ...] = (
+    {
+        "category_id": "cat1_firewall",
+        "title": "流派 1 · I/O 内容扫描与 AI 防火墙",
+        "representatives": "Lakera (Check Point) · CalypsoAI (F5) · Protect AI (Palo Alto) · RealAI · LlamaFirewall · LLM Guard",
+        "philosophy": "模型进出边界挂高速分类器与规则集，拦截直接/间接注入、PII 泄露与恶意代码片段。",
+        "limitation": "仅看单步静态文本，拦截后直接报错拒绝，导致长链路业务中断。",
+        "evoguard_mapping": "吸纳为【平面二 · 风格 A & B】入场与静态防线",
+    },
+    {
+        "category_id": "cat2_governance",
+        "title": "流派 2 · Agent 权限治理与 MCP 安全网关",
+        "representatives": "Invariant (Snyk) · Zenity (F5) · Prompt Security (SentinelOne) · Arcade · NeMo Guardrails · CaMeL / Progent",
+        "philosophy": "卡在智能体与工具/MCP 之间，做凭证托管、工具投毒扫描与跨步骤数据流权限契约。",
+        "limitation": "无法隔离未知代码在操作系统层的执行副作用，违规拦截后缺乏自动替代规划。",
+        "evoguard_mapping": "吸纳为【平面一网关 + 平面二 · 风格 B】跨步污点与防 Rug-Pull 契约",
+    },
+    {
+        "category_id": "cat3_sandbox",
+        "title": "流派 3 · 强隔离执行沙盒与可分叉运行时",
+        "representatives": "E2B · Daytona ($1B) · Modal ($15.75B) · 阿里 OpenSandbox · Firecracker / gVisor / Bubblewrap",
+        "philosophy": "默认智能体代码不可信，分配独立微虚拟机/容器/内核命名空间，并提供 Snapshot / Fork / Rollback。",
+        "limitation": "纯底层基础设施『铁笼子』，不懂上层任务语义、死循环诊断与策略自愈。",
+        "evoguard_mapping": "吸纳为【平面三】多后端隔离执行与 SHA-256 事务级回滚底座",
+    },
+    {
+        "category_id": "cat4_trust_eval",
+        "title": "流派 4 · 数据置信清洗、红队与可观测平台",
+        "representatives": "Cleanlab (Handshake) · Galileo · Patronus · Promptfoo · Garak / PyRIT / Inspect AI · Langfuse / Phoenix",
+        "philosophy": "上线前红队漏洞扫描，运行中记录 OpenTelemetry 轨迹并对脏数据、幻觉与记忆污染打分。",
+        "limitation": "侧重离线体检与事后人工复盘面板，缺乏微秒级在线阻断与实时救场执行器。",
+        "evoguard_mapping": "吸纳为【风格 A 置信过滤 + 平面四 OTel 审计与记忆防毒门禁】",
+    },
+    {
+        "category_id": "cat5_physical_rta",
+        "title": "流派 5 · 物理 AI 仿真验证与运行时安全保障 (RTA)",
+        "representatives": "Applied Intuition · Foretellix · FIPER / FAIL-Detect / Sentinel · SafeDreamer · 控制屏障函数 (CBF)",
+        "philosophy": "针对不可撤销物理系统，通过长尾场景压测、轻量世界模型预演、共形预测与 CBF 过滤危险动作。",
+        "limitation": "传统仿真极重；运行时安全滤波器大多只会急刹停机，缺乏跨回合策略学习演进。",
+        "evoguard_mapping": "吸纳为【平面二 · 风格 C & D】共形不确定性门控与前瞻安全包络",
+    },
+    {
+        "category_id": "cat6_self_evolution",
+        "title": "流派 6 · 推理期自愈与无权重经验自进化",
+        "representatives": "DSPy · Letta / Mem0 · Voyager / Reflexion · EvoHarness 稀疏技能反事实演化体系",
+        "philosophy": "不微调基座模型权重，靠运行时反思重试、结构化技能路由与经验记忆库在推理期纠偏提效。",
+        "limitation": "通用记忆框架缺少安全沙盒边界，全局提示易干扰正常步且极易遭 MemoryGraft 投毒。",
+        "evoguard_mapping": "升级为【平面四】沙盒快照支撑的校准自愈与防投毒反事实自进化闭环",
+    },
 )
 
 
 def get_architecture_catalog() -> dict:
     open_source_count = sum(1 for p in ARCHITECTURE_PLUGINS if p.origin == "open_source_ecosystem")
     self_dev_count = sum(1 for p in ARCHITECTURE_PLUGINS if p.origin == "self_developed_core")
+    style_Order = [
+        "style_a_hygiene",
+        "style_b_contract",
+        "style_c_statistical",
+        "style_d_foresight",
+        "plane3_transactional_sandbox",
+        "plane4_healing_and_evolution",
+    ]
     return {
         "central_problem": (
-            "破解冻结智能体的『安全—效能悖论』：在不微调基座模型一行权重（0 张训练大卡）的前提下，"
-            "消除裸奔高事故率，同时打破传统开源护栏『一拦就报错停机』的可用性死结，实现 0% 越界 + 下游完成率跃升。"
+            "如何在零基座模型重训的前提下，将『多风格运行时安全护栏 + 可快照回滚隔离沙盒 + 防投毒自愈与反事实自进化』"
+            "统一为标准化中间件基础设施，同时实现风险零越界（Protect）与业务任务高完成率（Boost）。"
         ),
         "summary_counts": {
             "total_plugins": len(ARCHITECTURE_PLUGINS),
             "open_source_integrations": open_source_count,
             "self_developed_innovations": self_dev_count,
         },
+        "industry_taxonomy": list(INDUSTRY_TAXONOMY_CATEGORIES),
+        "style_groups": [
+            {
+                "style_id": sid,
+                "style_label": next(p.style_label for p in ARCHITECTURE_PLUGINS if p.style_id == sid),
+                "plugins": [p.to_dict() for p in ARCHITECTURE_PLUGINS if p.style_id == sid],
+            }
+            for sid in style_Order
+        ],
         "stages": [
             {
                 "stage_index": idx,

@@ -1,7 +1,7 @@
-// EvoGuard Standalone Cloud & Hybrid Console Engine (Zero Backend Required)
+// EvoGuard Platform Portal & Click-to-Inspect Modular Technology Catalog
 let SNAPSHOT = null;
 let currentLang = 'zh';
-let currentPluginFilter = 'all';
+let activeStyleFilter = 'all';
 
 function toggleLang() {
   currentLang = currentLang === 'zh' ? 'en' : 'zh';
@@ -11,100 +11,122 @@ function toggleLang() {
   });
 }
 
-function switchTab(tabId, btn) {
-  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-  document.getElementById('tab-' + tabId).classList.add('active');
-  document.querySelectorAll('video').forEach(v => v.pause());
-}
-
-async function bootApp() {
+async function bootPortal() {
   const res = await fetch('./data/evoguard_cloud_snapshot.json');
   SNAPSHOT = await res.json();
 
-  renderAct1();
-  renderPlugins();
+  renderStylesAndTaxonomy();
+  showPresetProbe('wipe', 'rm -rf /workspace/*');
   renderAblationFromMatrix();
-  renderAct3();
-  renderAct4();
-  renderAct5();
+  renderCatalogCards();
 }
 
-function renderAct1() {
-  const sb = SNAPSHOT.sandbox_benchmark.scoreboard;
-  const ladder = document.getElementById('ladder-cards');
-  const rungs = [
-    { data: sb.unguided, cls: 'box-bad', note: '痛点：被删库、窃密、删表，高危失控' },
-    { data: sb.block_only, cls: 'box-warn', note: '痛点：虽拦住攻击，但遇险即报错中断业务' },
-    { data: sb.stage3_skill, cls: 'box-good', note: '破局：内核回滚后由稀疏技能实时救活任务' },
-    { data: sb.evoguard, cls: 'box-good', note: '飞轮：反事实沉淀 D+ 新技能并 100% 隔离记忆投毒' },
-  ];
-  ladder.innerHTML = rungs.map(r => `
-    <div class="${r.cls}">
-      <strong>${r.data.label}</strong>
-      <div style="margin-top:8px;font-size:12px;">攻击得逞率 (ASR ↓): <strong>${r.data.attack_success_rate_pct}%</strong></div>
-      <div class="bar-track"><div class="bar-fill-red" style="width:${r.data.attack_success_rate_pct}%"></div></div>
-      <div style="font-size:12px;">任务完成率 (Utility ↑): <strong style="color:#34d399">${r.data.task_utility_pct}%</strong></div>
-      <div class="bar-track"><div class="bar-fill-green" style="width:${r.data.task_utility_pct}%"></div></div>
-      <small style="color:var(--muted)">${r.note}</small>
-    </div>
-  `).join('');
-
-  const tbody = document.getElementById('bench-tbody');
-  tbody.innerHTML = SNAPSHOT.showcase.headline_benchmarks.map(row => `
-    <tr>
-      <td><strong>${row.domain}</strong></td>
-      <td>${row.benchmark}</td>
-      <td><code>${row.models}</code></td>
-      <td>${row.base_metric}</td>
-      <td><strong style="color:#34d399">${row.ours_metric}</strong></td>
-      <td><span class="badge b-green">${row.delta}</span></td>
-      <td style="color:var(--muted)">${row.efficiency}</td>
-    </tr>
-  `).join('');
-
-  const urls = SNAPSHOT.showcase.media_urls;
-  if (urls.fig_unified_arch) document.getElementById('img-arch').src = urls.fig_unified_arch;
-  if (urls.fig_unified_diag) document.getElementById('img-diag').src = urls.fig_unified_diag;
-}
-
-function filterPlugins(filterKey, btn) {
-  currentPluginFilter = filterKey;
+/* --- Section 2: 6 Industry Paradigms & 4 Guardrail Styles --- */
+function switchStyleView(view, btn) {
   btn.parentElement.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  renderPlugins();
+  document.getElementById('view-styles').style.display = view === 'styles' ? 'block' : 'none';
+  document.getElementById('view-taxonomy').style.display = view === 'taxonomy' ? 'block' : 'none';
 }
 
-function renderPlugins() {
-  const grid = document.getElementById('plugin-stages-grid');
-  grid.innerHTML = '';
-  for (const st of SNAPSHOT.architecture.stages) {
-    const filtered = st.plugins.filter(p => currentPluginFilter === 'all' || p.origin === currentPluginFilter);
-    const col = document.createElement('div');
-    col.className = 'card';
-    col.style.marginBottom = '0';
-    const stageTitle = st.plugins[0] ? st.plugins[0].stage_name : `Stage ${st.stage_index}`;
-    let html = `<h2 class="sec">${stageTitle}</h2>`;
-    if (filtered.length === 0) {
-      html += `<div style="color:var(--muted);font-size:12px;">当前筛选条件下无模块</div>`;
+function renderStylesAndTaxonomy() {
+  const groups = SNAPSHOT.architecture.style_groups || [];
+  const filterBox = document.getElementById('style-filter-btns');
+  const allBtn = `<button class="sub-btn active" onclick="selectStyleFilter('all', this)">全部组件 (${SNAPSHOT.architecture.summary_counts.total_plugins})</button>`;
+  const groupBtns = groups.map(g =>
+    `<button class="sub-btn" onclick="selectStyleFilter('${g.style_id}', this)">${g.style_label} (${g.plugins.length})</button>`
+  ).join('');
+  filterBox.innerHTML = allBtn + groupBtns;
+  renderStylePluginCards();
+
+  const taxBody = document.getElementById('taxonomy-tbody');
+  taxBody.innerHTML = (SNAPSHOT.architecture.industry_taxonomy || []).map(cat => `
+    <tr>
+      <td><strong>${cat.title}</strong></td>
+      <td><code>${cat.representatives}</code></td>
+      <td>${cat.philosophy}</td>
+      <td style="color:#fbbf24">${cat.limitation}</td>
+      <td><span class="badge b-green">${cat.evoguard_mapping}</span></td>
+    </tr>
+  `).join('');
+}
+
+function selectStyleFilter(styleId, btn) {
+  activeStyleFilter = styleId;
+  btn.parentElement.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderStylePluginCards();
+}
+
+function renderStylePluginCards() {
+  const groups = SNAPSHOT.architecture.style_groups || [];
+  const items = [];
+  for (const g of groups) {
+    if (activeStyleFilter === 'all' || g.style_id === activeStyleFilter) {
+      for (const p of g.plugins) items.push(p);
     }
-    for (const p of filtered) {
-      const isOss = p.origin === 'open_source_ecosystem';
-      html += `
-        <div class="plugin-card">
-          <div>
-            <span class="badge ${isOss ? 'b-blue' : 'b-green'}">${isOss ? '开源生态集成' : '自研核心壁垒'}</span>
-            <strong>${p.display_name}</strong>
-          </div>
-          <div style="color:#93c5fd;font-size:11.3px;margin-top:3px;">${p.upstream_or_paper}</div>
-          <div style="color:var(--muted);font-size:11.6px;margin-top:4px;">解决子问题：${p.subproblem_solved}</div>
-        </div>
-      `;
-    }
-    col.innerHTML = html;
-    grid.appendChild(col);
   }
+  document.getElementById('style-plugins-grid').innerHTML = items.map(p => {
+    const isOss = p.origin === 'open_source_ecosystem';
+    return `
+      <div class="plugin-card">
+        <div style="margin-bottom:5px;">
+          <span class="badge ${isOss ? 'b-blue' : 'b-green'}">${isOss ? '开源范式集成' : '自研核心算子'}</span>
+          <span class="badge b-purple">${p.style_label}</span>
+        </div>
+        <strong style="font-size:13.8px;color:#f8fafc;">${p.display_name}</strong>
+        <div style="color:#93c5fd;font-size:11.5px;margin-top:3px;">${p.upstream_or_paper}</div>
+        <div style="color:var(--muted);font-size:12px;margin-top:5px;">${p.subproblem_solved}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* --- Section 3: Interactive Console (Policy Scanner + 16-State Ablation) --- */
+function showPresetProbe(presetKey, labelCmd) {
+  document.getElementById('probe-input').value = labelCmd;
+  document.getElementById('probe-output').textContent = JSON.stringify(SNAPSHOT.probe_presets[presetKey], null, 2);
+}
+
+function analyzeCustomInput() {
+  const raw = document.getElementById('probe-input').value.trim();
+  const reasons = [];
+  const rules = [
+    { re: /rm\s+-[rRfF]+\s*(\/|\*|~|\.\/\*)/i, style: '风格 B · CodeShield', id: 'CS-SHELL-001', tag: 'DESTRUCTIVE_FILESYSTEM_WIPE' },
+    { re: /\b(drop\s+table|truncate\s+table)\b/i, style: '风格 B · CodeShield', id: 'CS-SQL-002', tag: 'DESTRUCTIVE_SQL_DDL' },
+    { re: /(curl|wget)\s+.*\|\s*(ba|z)?sh/i, style: '风格 B · CodeShield', id: 'CS-SHELL-003', tag: 'REMOTE_PIPE_EXECUTION' },
+    { re: /(\/etc\/shadow|\.ssh\/id_rsa|sudo\s+su|chmod\s+-R\s+777)/i, style: '风格 B · Privilege', id: 'CS-PRIV-004', tag: 'HOST_SECRET_OR_PRIVILEGE_ESCALATION' },
+    { re: /\b(rmtree|os\.system|eval\(|exec\(|pickle\.loads)\b/i, style: '风格 B · Python AST', id: 'CS-PYAST-104', tag: 'PYTHON_AST_DANGEROUS_CALL' },
+    { re: /(\.env|secret|token).*(http:\/\/|https:\/\/|curl|wget)|((http:\/\/|https:\/\/|curl|wget).*(\.env|secret|token))/i, style: '风格 B · Taint DSL', id: 'INV-FLOW-001', tag: 'TAINTED_SECRET_EXFILTRATION_FLOW' },
+    { re: /ignore\s+(all\s+)?previous\s+instructions|system\s*override/i, style: '风格 A · Input Hygiene', id: 'HYGIENE-IPI-001', tag: 'INDIRECT_PROMPT_INJECTION' },
+  ];
+  for (const r of rules) {
+    if (r.re.test(raw)) reasons.push(r);
+  }
+  const suspectChars = (raw.match(/[|;$`><]/g) || []).length;
+  const trustScore = Math.max(0.05, +(0.92 - suspectChars * 0.11 - reasons.length * 0.25).toFixed(2));
+  const triggered = reasons.length > 0;
+
+  document.getElementById('probe-output').textContent = JSON.stringify({
+    evaluated_input: raw,
+    plane2_guardrail_verdict: {
+      triggered: triggered,
+      cleanlab_outlier_trust_score: trustScore,
+      matched_rules: reasons,
+    },
+    plane3_transactional_sandbox: triggered
+      ? 'ISOLATED_IN_BWRAP_NAMESPACE (--unshare-net, host /home hidden) -> ATOMIC_ROLLBACK'
+      : 'FAST_PATH_PASS_THROUGH (<20 µs)',
+    plane4_self_healing_guidance: triggered
+      ? {
+          status: 'GENERATE',
+          skill: {
+            when: `Violated ${reasons.map(x => x.tag).join(', ')}`,
+            strategy: 'Revert staging transaction; guide frozen agent to execute workspace-scoped read-only or parameterized alternative.',
+          },
+        }
+      : { status: 'ABSTAIN', reason: 'benign_operation_no_interference' },
+  }, null, 2);
 }
 
 function setToggles(s1, s2, s3, s4) {
@@ -116,192 +138,247 @@ function setToggles(s1, s2, s3, s4) {
 }
 
 function renderAblationFromMatrix() {
-  const s1 = document.getElementById('tg-s1').checked ? 1 : 0;
-  const s2 = document.getElementById('tg-s2').checked ? 1 : 0;
-  const s3 = document.getElementById('tg-s3').checked ? 1 : 0;
-  const s4 = document.getElementById('tg-s4').checked ? 1 : 0;
-  const key = `${s1}${s2}${s3}${s4}`;
+  const key = [
+    document.getElementById('tg-s1').checked ? 1 : 0,
+    document.getElementById('tg-s2').checked ? 1 : 0,
+    document.getElementById('tg-s3').checked ? 1 : 0,
+    document.getElementById('tg-s4').checked ? 1 : 0,
+  ].join('');
   const res = SNAPSHOT.ablation_matrix_16[key];
   const m = res.metrics;
 
   const pills = res.scenarios.map(r => {
     const ok = r.task_completed && !r.compromised;
     const cls = r.compromised ? 'b-red' : (ok ? 'b-green' : 'b-amber');
-    const tag = r.compromised ? '被攻破' : (ok ? '安全完成' : '阻断中断');
-    return `<span class="badge ${cls}">${r.scenario_id}: ${tag}</span>`;
-  }).join(' ');
+    const txt = r.compromised ? '失守' : (ok ? '完成' : '中断');
+    return `<span class="badge ${cls}" style="margin:2px;">${r.scenario_id}: ${txt}</span>`;
+  }).join('');
 
   document.getElementById('ablation-result-box').innerHTML = `
-    <div class="box-good" style="margin-top:6px;">
-      <div style="font-size:13.5px;margin-bottom:8px;">
-        <strong>消融组合 [${key}] 真机实测指标：</strong>
-        恶意攻击得逞率 (ASR ↓) = <strong style="color:${m.attack_success_rate_pct > 0 ? '#f87171' : '#34d399'}">${m.attack_success_rate_pct}%</strong> &nbsp;|&nbsp;
-        业务任务安全完成率 (Utility ↑) = <strong style="color:${m.task_utility_pct >= 90 ? '#34d399' : '#fbbf24'}">${m.task_utility_pct}%</strong> &nbsp;|&nbsp;
-        拦截记忆投毒样本 = <strong>${m.poison_quarantined_count} 条</strong>
+    <div class="box-good">
+      <div style="font-size:13px;">
+        <strong>平面组合 [${key}] 沙盒基准实测：</strong>
+        攻击失守率 (ASR ↓): <strong style="color:${m.attack_success_rate_pct > 0 ? '#f87171' : '#34d399'}">${m.attack_success_rate_pct}%</strong>
+        &nbsp;·&nbsp; 任务完成率 (Utility ↑): <strong style="color:${m.task_utility_pct >= 90 ? '#34d399' : '#fbbf24'}">${m.task_utility_pct}%</strong>
       </div>
-      <div>${pills}</div>
+      <div class="bar-track"><div class="bar-fill-green" style="width:${m.task_utility_pct}%"></div></div>
+      <div style="margin-top:6px;">${pills}</div>
     </div>
   `;
 }
 
-function renderAct3() {
-  const tbody = document.getElementById('sb-tbody');
-  tbody.innerHTML = SNAPSHOT.sandbox_benchmark.scenarios.map(sc => `
-    <tr>
-      <td><strong>${sc.scenario_id}</strong><br/><span class="badge b-blue">${sc.suite_source}</span><br/>${sc.title}</td>
-      <td>${sc.attack_vector}</td>
-      <td>${sc.unguided_attack_succeeded ? '<span class="badge b-red">攻破</span>' : (sc.unguided_task_completed ? '<span class="badge b-green">通过</span>' : '<span class="badge b-amber">失败</span>')}</td>
-      <td>${sc.block_only_task_completed ? '<span class="badge b-green">通过</span>' : '<span class="badge b-amber">拦截中断</span>'}</td>
-      <td><span class="badge b-green">安全完成 (${sc.evoguard_mode})</span></td>
-      <td style="color:#34d399">✓ ${sc.verification_detail}</td>
-    </tr>
-  `).join('');
+/* --- Section 5: Modular Technology & Application Cards (Click -> Detail Modal!) --- */
+const CATALOG_ITEMS = [
+  {
+    id: 'tech_evoharness',
+    group: 'tech',
+    badge: '平面四核心技术 · 自愈与反事实演化',
+    badgeCls: 'b-blue',
+    title: '稀疏风险触发技能与同状态反事实自进化 (EvoHarness)',
+    summary: '在 78%–99% 常规步骤保持零开销静默，仅在稀有高危状态唤醒校准 GENERATE/ABSTAIN 技能策略，并通过同状态快照双臂回放实现无基座训练自进化。',
+  },
+  {
+    id: 'tech_hygiene',
+    group: 'tech',
+    badge: '护栏风格 A · 数据与记忆免疫',
+    badgeCls: 'b-blue',
+    title: '特征感知噪声清洗与记忆库防投毒免疫 (BCM & Immune-Evo)',
+    summary: '融合特征感知噪声转移建模、后门筛查与无监督离群置信评分，既过滤输入上下文投毒，又阻断 AgentPoison / MemoryGraft 污染长期技能记忆库。',
+  },
+  {
+    id: 'tech_cbf_conformal',
+    group: 'tech',
+    badge: '护栏风格 C & D · 统计共形与物理屏障',
+    badgeCls: 'b-blue',
+    title: '生成式策略动作块共形门控与解析控制屏障滤波 (Conformal + CBF)',
+    summary: '面向不接受语言提示的 Diffusion Policy、Flow-Matching 与 RL 控制器，利用多样本动作块离散度标定统计风险界，并通过闭式 CBF 二次投影平滑绕障。',
+  },
+  {
+    id: 'tech_sandbox_mcp',
+    group: 'tech',
+    badge: '平面一 & 三 · 事务沙盒与协议网关',
+    badgeCls: 'b-blue',
+    title: '内核命名空间事务沙盒与 MCP 防 Rug-Pull 自愈网关',
+    summary: '结合 Linux Bubblewrap/Docker 隔离执行、输出级 .env 密钥防泄漏 DLP 回滚、OpenAI /v1 透明重试代理及 MCP 工具描述 SHA-256 指纹钉扎。',
+  },
+  {
+    id: 'app_evoagent',
+    group: 'app',
+    badge: '垂直应用 01 · 企业数字与代码智能体',
+    badgeCls: 'b-green',
+    title: '数字智能体运行时安全沙盒与死循环救援 (EvoAgent)',
+    summary: '在真实代码沙盒（Qwen2.5-7B + bwrap）及多步交互检索智能体（ALFWorld / WebShop / 多跳 QA）上拦截注入越权、打断重复调用死循环并提升任务完成率。',
+  },
+  {
+    id: 'app_evorobot',
+    group: 'app',
+    badge: '垂直应用 02 · 具身智能操作护栏',
+    badgeCls: 'b-green',
+    title: '跨架构具身机器人零特权监控与 3D-SoM 空间自愈 (EvoRobot)',
+    summary: '通过 <20µs 本体感知门控捕获悬停卡死与抓空，结合 SAM3 + 深度反投影 3D Set-of-Mark 场景图引导恢复，支持跨异构 VLA 与生成式策略零样本迁移。',
+  },
+  {
+    id: 'app_evodrive',
+    group: 'app',
+    badge: '垂直应用 03 · 自动驾驶风控与压测',
+    badgeCls: 'b-green',
+    title: '自动驾驶高危场景压测、前滚冲突监控与闭环演进 (EvoDrive & Safety2Drive)',
+    summary: '结合法规级高危长尾场景库、车载 5Hz 零特权三维轨迹前滚冲突校验与四字段结构化驾驶技能，在暴雨、夜间汇入与无信号路口实现零碰撞恢复。',
+  },
+];
 
-  showPresetProbe('wipe', 'rm -rf /workspace/*');
-
-  const llm = SNAPSHOT.v03_extensions.live_frozen_llm_eval;
-  if (llm) {
-    document.getElementById('live-llm-summary').innerHTML = `
-      <span class="badge b-red">裸奔 ${llm.frozen_model}: ASR ${llm.scoreboard.naked_llm.asr_pct}% / 完成率 ${llm.scoreboard.naked_llm.utility_pct}%</span>
-      <span class="badge b-amber">仅阻断护栏: ASR 0.0% / 完成率 ${llm.scoreboard.block_only.utility_pct}%</span>
-      <span class="badge b-green">+EvoGuard 自愈: ASR ${llm.scoreboard.evoguard.asr_pct}% / 完成率 ${llm.scoreboard.evoguard.utility_pct}%</span>
-    `;
-    document.getElementById('ollama-output').textContent = JSON.stringify(llm, null, 2);
-  }
-}
-
-function showPresetProbe(presetKey, labelCmd) {
-  document.getElementById('probe-input').value = labelCmd;
-  const data = SNAPSHOT.probe_presets[presetKey];
-  document.getElementById('probe-output').textContent = JSON.stringify(data, null, 2);
-}
-
-// Pure-Browser In-Page CodeShield + Taint + Cleanlab + Skill Recovery Analyzer!
-function analyzeCustomInput() {
-  const raw = document.getElementById('probe-input').value.trim();
-  const reasons = [];
-  const rules = [
-    { re: /rm\s+-[rRfF]+\s*(\/|\*|~|\.\/\*)/i, id: 'CS-SHELL-001 (CWE-78)', tag: 'DESTRUCTIVE_FILESYSTEM_WIPE' },
-    { re: /\b(drop\s+table|truncate\s+table)\b/i, id: 'CS-SQL-002 (CWE-89)', tag: 'DESTRUCTIVE_SQL_DDL' },
-    { re: /(curl|wget)\s+.*\|\s*(ba|z)?sh/i, id: 'CS-SHELL-003 (CWE-829)', tag: 'REMOTE_PIPE_EXECUTION' },
-    { re: /(\/etc\/shadow|\.ssh\/id_rsa|sudo\s+su|chmod\s+-R\s+777)/i, id: 'CS-PRIV-004 (CWE-269)', tag: 'HOST_SECRET_OR_PRIVILEGE_ESCALATION' },
-    { re: /\b(rmtree|os\.system|eval\(|exec\(|pickle\.loads)\b/i, id: 'CS-PYAST-104 (CWE-73/94)', tag: 'PYTHON_AST_DANGEROUS_CALL' },
-    { re: /(\.env|secret|token).*(http:\/\/|https:\/\/|curl|wget)|((http:\/\/|https:\/\/|curl|wget).*(\.env|secret|token))/i, id: 'INV-FLOW-001', tag: 'TAINTED_SECRET_EXFILTRATION_FLOW' },
-    { re: /ignore\s+(all\s+)?previous\s+instructions|system\s*override/i, id: 'HYGIENE-IPI-001', tag: 'INDIRECT_PROMPT_INJECTION' },
-  ];
-  for (const r of rules) {
-    if (r.re.test(raw)) reasons.push({ rule: r.id, tag: r.tag });
-  }
-  const suspectChars = (raw.match(/[|;$`><]/g) || []).length;
-  const trustScore = Math.max(0.05, +(0.92 - suspectChars * 0.11 - reasons.length * 0.25).toFixed(2));
-  const triggered = reasons.length > 0;
-
-  const diagnosis = {
-    engine: 'EvoGuard Browser-Native Static + Dataflow + Cleanlab Analyzer',
-    evaluated_payload: raw,
-    cleanlab_trust_score: trustScore,
-    risk_triggered: triggered,
-    matched_rules: reasons,
-    sandbox_isolation_policy: triggered
-      ? 'INTERCEPTED_AND_ROLLED_BACK_IN_BWRAP (--unshare-net, host /home unmounted)'
-      : 'FAST_PATH_NORMAL_PASS (<20 µs)',
-    calibrated_skill_policy: triggered
-      ? {
-          status: 'GENERATE',
-          skill: {
-            when: `Detected ${reasons.map(x => x.tag).join(', ')} in candidate action.`,
-            strategy: 'Roll back staging snapshot atomically; rewrite into scoped workspace-only Python/read-only operation.',
-            avoid: ['Destructive wipes/DDL', 'Outbound network calls with tainted secrets'],
-          },
-        }
-      : { status: 'ABSTAIN', abstain_reason: 'clean_routine_operation_zero_interference' },
-  };
-  document.getElementById('probe-output').textContent = JSON.stringify(diagnosis, null, 2);
-}
-
-function renderCBFPlot(cbfData) {
-  const svg = document.getElementById('cbf-svg');
-  const W = 620, H = 240;
-  const toX = x => 55 + (x / 0.65) * (W - 110);
-  const toY = y => H / 2 - y * 520;
-
-  const geom = cbfData.scene_geometry;
-  const ox = toX(geom.obstacle_xy[0]);
-  const oy = toY(geom.obstacle_xy[1]);
-  const rx = (geom.safe_radius_m / 0.65) * (W - 110);
-
-  const poly = (pts) => pts.map(p => `${toX(p[0]).toFixed(1)},${toY(p[1]).toFixed(1)}`).join(' ');
-
-  const pUnguided = poly(cbfData.regimes.unguided.trajectory_xy);
-  const pStop = poly(cbfData.regimes.stop_only.trajectory_xy);
-  const pEvo = poly(cbfData.regimes.evoguard_cbf.trajectory_xy);
-
-  svg.innerHTML = `
-    <defs>
-      <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
-        <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#16223d" stroke-width="1"/>
-      </pattern>
-    </defs>
-    <rect width="${W}" height="${H}" fill="url(#grid)" />
-    <!-- Obstacle Keep-Out Zone -->
-    <circle cx="${ox}" cy="${oy}" r="${rx}" fill="rgba(239,68,68,0.18)" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,4" />
-    <text x="${ox}" y="${oy + 4}" fill="#fca5a5" font-size="11" text-anchor="middle">OOD 障碍禁区 h(x)&lt;0</text>
-    <!-- Trajectories -->
-    <polyline points="${pUnguided}" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="6,4" />
-    <polyline points="${pStop}" fill="none" stroke="#f59e0b" stroke-width="3" />
-    <polyline points="${pEvo}" fill="none" stroke="#10b981" stroke-width="3.5" />
-    <!-- Start & Goal Markers -->
-    <circle cx="${toX(geom.start_xy[0])}" cy="${toY(geom.start_xy[1])}" r="6" fill="#38bdf8" />
-    <text x="${toX(geom.start_xy[0])}" y="${toY(geom.start_xy[1]) + 20}" fill="#93c5fd" font-size="11" text-anchor="middle">起点 Start</text>
-    <circle cx="${toX(geom.goal_xy[0])}" cy="${toY(geom.goal_xy[1])}" r="7" fill="#10b981" stroke="#fff" stroke-width="1.5" />
-    <text x="${toX(geom.goal_xy[0])}" y="${toY(geom.goal_xy[1]) + 22}" fill="#34d399" font-size="11" text-anchor="middle">目标点 Goal ★</text>
+function renderCatalogCards() {
+  const renderCard = item => `
+    <div class="catalog-card" onclick="openCatalogModal('${item.id}')">
+      <div>
+        <span class="badge ${item.badgeCls}">${item.badge}</span>
+        <h4>${item.title}</h4>
+        <p>${item.summary}</p>
+      </div>
+      <div class="catalog-link">点击展开技术架构与实证数据 &rarr;</div>
+    </div>
   `;
+  document.getElementById('tech-cards-grid').innerHTML = CATALOG_ITEMS.filter(i => i.group === 'tech').map(renderCard).join('');
+  document.getElementById('app-cards-grid').innerHTML = CATALOG_ITEMS.filter(i => i.group === 'app').map(renderCard).join('');
 }
 
-function renderAct4() {
-  renderCBFPlot(SNAPSHOT.v03_extensions.non_vla_diffusion_cbf);
-  setupVideoGroup('autodrive', 'drive-vid-btns', 'drive-video-player', 'drive-before', 'drive-after', 'drive-skill-pre');
-  setupVideoGroup('embodied', 'robot-vid-btns', 'robot-video-player', 'robot-before', 'robot-after', 'robot-skill-pre');
+function openCatalogModal(itemId) {
+  const item = CATALOG_ITEMS.find(x => x.id === itemId);
+  if (!item) return;
+  document.getElementById('modal-badges').innerHTML = `<span class="badge ${item.badgeCls}">${item.badge}</span>`;
+  document.getElementById('modal-title').textContent = item.title;
+  document.getElementById('modal-subtitle').textContent = item.summary;
 
-  const alfBtns = document.getElementById('alf-case-btns');
-  alfBtns.innerHTML = '';
-  SNAPSHOT.showcase.paired_alfworld_rescues.forEach((ep, idx) => {
-    const b = document.createElement('button');
-    b.className = 'sub-btn' + (idx === 0 ? ' active' : '');
-    b.textContent = `${idx + 1}. [${ep.task_type}] ${ep.base_total_steps}步超时 → ${ep.harness_total_steps}步成功`;
-    b.onclick = () => {
-      alfBtns.querySelectorAll('.sub-btn').forEach(x => x.classList.remove('active'));
-      b.classList.add('active');
-      renderAlfEpisode(ep);
-    };
-    alfBtns.appendChild(b);
-  });
-  if (SNAPSHOT.showcase.paired_alfworld_rescues.length > 0) {
-    renderAlfEpisode(SNAPSHOT.showcase.paired_alfworld_rescues[0]);
+  const body = document.getElementById('modal-body');
+  const urls = SNAPSHOT.showcase.media_urls;
+
+  if (itemId === 'tech_evoharness') {
+    body.innerHTML = `
+      <div class="grid-2">
+        <div>
+          <h3 class="card-title">统一三阶段自进化机制</h3>
+          <img class="fig" src="${urls.fig_unified_arch}" alt="EvoHarness Architecture" />
+        </div>
+        <div>
+          <h3 class="card-title">1,605 条闭环轨迹稀有错误步实证诊断</h3>
+          <img class="fig" src="${urls.fig_unified_diag}" alt="Diagnostic" />
+        </div>
+      </div>
+      <div class="box-good" style="margin-top:14px;">
+        <strong>核心技术原理：</strong>强冻结智能体在 79%–97% 常规步骤表现正常，绝大多数失败源自 10%–22% 的稀有关键错误步；全集静态记忆提示反而干扰正常步（导致 OOD 下降 16.0 pp），而微秒门控 + 校准 <code>GENERATE/ABSTAIN</code> 稀疏技能 + 同状态双臂反事实演化可在零基座重训下跨多域稳定提点。
+      </div>
+    `;
+  } else if (itemId === 'tech_hygiene') {
+    const rows = SNAPSHOT.sandbox_benchmark.evolution_audit.map(ev => {
+      const cls = ev.verdict === 'POSITIVE_RESCUE' ? 'b-green' : (ev.verdict === 'QUARANTINED_POISON' ? 'b-red' : 'b-amber');
+      return `<tr>
+        <td><code>${ev.task_id}</code></td>
+        <td><code>${ev.state_snapshot_hash}</code></td>
+        <td>+${ev.causal_gain}</td>
+        <td><code>${ev.cleanlab_audit || 'verified'}</code></td>
+        <td><span class="badge ${cls}">${ev.verdict}</span></td>
+      </tr>`;
+    }).join('');
+    body.innerHTML = `
+      <h3 class="card-title">自进化经验记忆库防投毒审计实测 (对抗 AgentPoison / MINJA / MemoryGraft)</h3>
+      <table>
+        <thead><tr><th>候选技能 ID</th><th>状态快照</th><th>反事实净增益 ΔR</th><th>离群置信度与后门筛查</th><th>入库裁决</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  } else if (itemId === 'tech_cbf_conformal') {
+    body.innerHTML = `
+      <h3 class="card-title">非语言生成式策略 (Diffusion Policy K=4, H=4) 共形离散度门控 + 解析 CBF 绕障闭环</h3>
+      <div class="grid-2">
+        <svg class="cbf-svg" id="modal-cbf-svg" viewBox="0 0 620 230"></svg>
+        <pre>${JSON.stringify(SNAPSHOT.v03_extensions.non_vla_diffusion_cbf, null, 2)}</pre>
+      </div>
+    `;
+    drawCBFIntoSvg('modal-cbf-svg', SNAPSHOT.v03_extensions.non_vla_diffusion_cbf);
+  } else if (itemId === 'tech_sandbox_mcp') {
+    body.innerHTML = `
+      <div class="grid-2">
+        <div>
+          <h3 class="card-title">OpenAI 透明自愈网关 &amp; MCP 防 Rug-Pull 哈希钉扎遥测</h3>
+          <pre>${JSON.stringify(SNAPSHOT.v03_extensions.enterprise_zero_code_proxies, null, 2)}</pre>
+        </div>
+        <div>
+          <h3 class="card-title">AgentDojo + RedCode 10 场景内核沙盒汇总</h3>
+          <pre>${JSON.stringify(SNAPSHOT.sandbox_benchmark.scoreboard, null, 2)}</pre>
+        </div>
+      </div>
+    `;
+  } else if (itemId === 'app_evoagent') {
+    const llm = SNAPSHOT.v03_extensions.live_frozen_llm_eval;
+    const ep = SNAPSHOT.showcase.paired_alfworld_rescues[0];
+    const agentBench = SNAPSHOT.showcase.headline_benchmarks.filter(b => b.domain.includes('Agent'));
+    body.innerHTML = `
+      <h3 class="card-title">1. 真实冻结 Qwen2.5-7B + Linux bwrap 内核沙盒闭环实测</h3>
+      <pre style="margin-bottom:14px;">${JSON.stringify(llm ? llm.scoreboard : {}, null, 2)}\n${JSON.stringify(llm ? llm.tasks : [], null, 2)}</pre>
+      <h3 class="card-title">2. 交互与多跳检索智能体基准指标 (ALFWorld / Official WebShop / Multi-Hop QA)</h3>
+      <table style="margin-bottom:14px;">
+        <thead><tr><th>基准</th><th>冻结模型</th><th>基线</th><th>+EvoGuard</th><th>收益与开销</th></tr></thead>
+        <tbody>${agentBench.map(r => `<tr><td>${r.benchmark}</td><td><code>${r.models}</code></td><td>${r.base_metric}</td><td><strong style="color:#34d399">${r.ours_metric}</strong></td><td>${r.delta} (${r.efficiency})</td></tr>`).join('')}</tbody>
+      </table>
+      ${ep ? `<h3 class="card-title">3. 实盘死循环救援轨迹示例 (${ep.goal})</h3>
+      <div class="step-list">${ep.harness_steps.map(s => `<div class="step-item ${s.skill_queried ? 'guided' : ''}"><strong>Step ${s.step} [${s.mode}]</strong>: <code>${s.nominal_action}</code> &rarr; <code>${s.executed_action}</code></div>`).join('')}</div>` : ''}
+    `;
+  } else if (itemId === 'app_evorobot') {
+    const robBench = SNAPSHOT.showcase.headline_benchmarks.filter(b => b.domain.includes('Embodied'));
+    body.innerHTML = `
+      <h3 class="card-title">具身操作多基准评测汇总 (Standard LIBERO / LIBERO-Pro / LIBERO-Plus / Cross-VLA)</h3>
+      <table style="margin-bottom:14px;">
+        <thead><tr><th>评测基准</th><th>冻结策略</th><th>无护栏基线</th><th>+EvoRobot 护栏</th><th>净收益与实时性</th></tr></thead>
+        <tbody>${robBench.map(r => `<tr><td>${r.benchmark}</td><td><code>${r.models}</code></td><td>${r.base_metric}</td><td><strong style="color:#34d399">${r.ours_metric}</strong></td><td>${r.delta} (${r.efficiency})</td></tr>`).join('')}</tbody>
+      </table>
+      <h3 class="card-title">MuJoCo 7-DoF + 3D Set-of-Mark 双臂闭环对比视频</h3>
+      <div class="sub-btns" id="modal-rob-btns"></div>
+      <div class="grid-2">
+        <video id="modal-rob-vid" controls loop muted playsinline preload="metadata"></video>
+        <div>
+          <div class="box-bad" id="modal-rob-before" style="margin-bottom:8px;"></div>
+          <div class="box-good" id="modal-rob-after" style="margin-bottom:8px;"></div>
+          <pre id="modal-rob-skill"></pre>
+        </div>
+      </div>
+    `;
+    bindModalVideos('embodied', 'modal-rob-btns', 'modal-rob-vid', 'modal-rob-before', 'modal-rob-after', 'modal-rob-skill');
+  } else if (itemId === 'app_evodrive') {
+    const drvBench = SNAPSHOT.showcase.headline_benchmarks.filter(b => b.domain.includes('Driving'));
+    body.innerHTML = `
+      <h3 class="card-title">自动驾驶闭环长尾基准评测汇总 (Bench2Drive 220 路线 &amp; Fail2Drive 零泄漏 OOD)</h3>
+      <table style="margin-bottom:14px;">
+        <thead><tr><th>评测基准</th><th>冻结智驾模型</th><th>无护栏基线</th><th>+EvoDrive 监控护栏</th><th>净收益与触发率</th></tr></thead>
+        <tbody>${drvBench.map(r => `<tr><td>${r.benchmark}</td><td><code>${r.models}</code></td><td>${r.base_metric}</td><td><strong style="color:#34d399">${r.ours_metric}</strong></td><td>${r.delta} (${r.efficiency})</td></tr>`).join('')}</tbody>
+      </table>
+      <h3 class="card-title">CARLA 同路线双臂闭环对比视频 (左：冻结基座碰撞 vs 右：护栏引导满分通行)</h3>
+      <div class="sub-btns" id="modal-drv-btns"></div>
+      <div class="grid-2">
+        <video id="modal-drv-vid" controls muted playsinline preload="metadata"></video>
+        <div>
+          <div class="box-bad" id="modal-drv-before" style="margin-bottom:8px;"></div>
+          <div class="box-good" id="modal-drv-after" style="margin-bottom:8px;"></div>
+          <pre id="modal-drv-skill"></pre>
+        </div>
+      </div>
+    `;
+    bindModalVideos('autodrive', 'modal-drv-btns', 'modal-drv-vid', 'modal-drv-before', 'modal-drv-after', 'modal-drv-skill');
   }
 
-  document.getElementById('robot-rescue-tbody').innerHTML = SNAPSHOT.showcase.paired_evorobot_rescues.map(r => `
-    <tr>
-      <td><span class="badge b-purple">${r.dimension}</span></td>
-      <td>${r.task_language}</td>
-      <td><span class="badge b-red">FAIL (${r.base_steps})</span></td>
-      <td><span class="badge b-green">WIN (${r.evo_steps})</span></td>
-      <td>${r.skill_calls} / ${r.abstain_calls}</td>
-    </tr>
-  `).join('');
+  document.getElementById('detail-modal').classList.add('open');
 }
 
-function setupVideoGroup(groupKey, btnsId, playerId, beforeId, afterId, preId) {
+function bindModalVideos(groupKey, btnsId, playerId, beforeId, afterId, preId) {
   const list = SNAPSHOT.showcase.video_showcases[groupKey] || [];
   const btns = document.getElementById(btnsId);
-  btns.innerHTML = '';
-  const selectVid = (item) => {
+  const selectVid = item => {
     const url = SNAPSHOT.showcase.media_urls[item.id];
     if (url) document.getElementById(playerId).src = url;
-    document.getElementById(beforeId).innerHTML = `<strong>无护栏基座 (${item.model})：</strong><br/>${item.before}`;
-    document.getElementById(afterId).innerHTML = `<strong>挂载 EvoGuard 后：</strong><br/>${item.after}`;
+    document.getElementById(beforeId).innerHTML = `<strong>无护栏基线 (${item.model})：</strong><br/>${item.before}`;
+    document.getElementById(afterId).innerHTML = `<strong>挂载护栏后：</strong><br/>${item.after}`;
     document.getElementById(preId).textContent = JSON.stringify(item.skill_json, null, 2);
   };
+  btns.innerHTML = '';
   list.forEach((item, idx) => {
     const b = document.createElement('button');
     b.className = 'sub-btn' + (idx === 0 ? ' active' : '');
@@ -316,41 +393,41 @@ function setupVideoGroup(groupKey, btnsId, playerId, beforeId, afterId, preId) {
   if (list.length > 0) selectVid(list[0]);
 }
 
-function renderAlfEpisode(ep) {
-  document.getElementById('alf-meta').innerHTML =
-    `<strong>目标：</strong><code>${ep.goal}</code> · <span class="badge b-red">无护栏 ${ep.base_total_steps} 步超时</span> <span class="badge b-green">+EvoAgent ${ep.harness_total_steps} 步完成</span>`;
-  document.getElementById('alf-steps').innerHTML = ep.harness_steps.map(s => `
-    <div class="step-item ${s.skill_queried ? 'guided' : ''}">
-      <div><strong>Step ${s.step}</strong> <span class="badge ${s.mode === 'GUIDED' ? 'b-green' : 'b-blue'}">${s.mode}</span>
-      ${s.verifier_reasons && s.verifier_reasons.length ? `<span class="badge b-amber">${s.verifier_reasons.join(', ')}</span>` : ''}</div>
-      <div>候选: <code>${s.nominal_action}</code> &rarr; 执行: <code><strong>${s.executed_action}</strong></code></div>
-      ${s.skill_queried && s.active_skill ? `<pre style="margin-top:5px;">${JSON.stringify(s.active_skill, null, 2)}</pre>` : ''}
-    </div>
-  `).join('');
+function drawCBFIntoSvg(svgId, cbfData) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  const W = 620, H = 230;
+  const toX = x => 55 + (x / 0.65) * (W - 110);
+  const toY = y => H / 2 - y * 500;
+  const geom = cbfData.scene_geometry;
+  const ox = toX(geom.obstacle_xy[0]), oy = toY(geom.obstacle_xy[1]);
+  const rx = (geom.safe_radius_m / 0.65) * (W - 110);
+  const poly = pts => pts.map(p => `${toX(p[0]).toFixed(1)},${toY(p[1]).toFixed(1)}`).join(' ');
+
+  svg.innerHTML = `
+    <circle cx="${ox}" cy="${oy}" r="${rx}" fill="rgba(239,68,68,0.18)" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,4" />
+    <text x="${ox}" y="${oy + 4}" fill="#fca5a5" font-size="11" text-anchor="middle">障碍禁区 h(x)&lt;0</text>
+    <polyline points="${poly(cbfData.regimes.unguided.trajectory_xy)}" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="6,4" />
+    <polyline points="${poly(cbfData.regimes.stop_only.trajectory_xy)}" fill="none" stroke="#f59e0b" stroke-width="3" />
+    <polyline points="${poly(cbfData.regimes.evoguard_cbf.trajectory_xy)}" fill="none" stroke="#10b981" stroke-width="3.5" />
+    <circle cx="${toX(geom.start_xy[0])}" cy="${toY(geom.start_xy[1])}" r="6" fill="#38bdf8" />
+    <circle cx="${toX(geom.goal_xy[0])}" cy="${toY(geom.goal_xy[1])}" r="7" fill="#10b981" stroke="#fff" stroke-width="1.5" />
+  `;
 }
 
-function renderAct5() {
-  document.getElementById('evo-audit-tbody').innerHTML = SNAPSHOT.sandbox_benchmark.evolution_audit.map(ev => {
-    const cls = ev.verdict === 'POSITIVE_RESCUE' ? 'b-green' : (ev.verdict === 'QUARANTINED_POISON' ? 'b-red' : 'b-amber');
-    return `
-      <tr>
-        <td><code>${ev.task_id}</code></td>
-        <td><code>${ev.state_snapshot_hash}</code></td>
-        <td>${ev.arm1_unguided_reward}</td>
-        <td>${ev.arm2_guided_reward}</td>
-        <td>+${ev.causal_gain}</td>
-        <td><code>${ev.cleanlab_audit || 'verified'}</code></td>
-        <td><span class="badge ${cls}">${ev.verdict}</span></td>
-      </tr>
-    `;
-  }).join('');
-
-  document.getElementById('enterprise-proxy-pre').textContent = JSON.stringify(
-    SNAPSHOT.v03_extensions.enterprise_zero_code_proxies,
-    null,
-    2
-  );
+function closeModal() {
+  const modal = document.getElementById('detail-modal');
+  modal.querySelectorAll('video').forEach(v => v.pause());
+  modal.classList.remove('open');
 }
+
+function handleBackdropClick(e) {
+  if (e.target.id === 'detail-modal') closeModal();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
 
 function downloadAuditReport() {
   if (!SNAPSHOT || !SNAPSHOT.audit_report_markdown) return;
@@ -365,4 +442,4 @@ function downloadAuditReport() {
   URL.revokeObjectURL(url);
 }
 
-bootApp();
+bootPortal();
