@@ -249,6 +249,7 @@ def run_non_vla_diffusion_cbf_demo() -> dict[str, Any]:
 
     def simulate_regime(regime: str) -> dict[str, Any]:
         pos = list(start)
+        path_xy: list[list[float]] = [[round(pos[0], 4), round(pos[1], 4)]]
         min_h = cbf.barrier_h(pos)
         collided = False
         interventions = 0
@@ -294,6 +295,7 @@ def run_non_vla_diffusion_cbf_demo() -> dict[str, Any]:
                     u_exec = nom_vel
 
             pos = _vec_add(pos, u_exec)
+            path_xy.append([round(pos[0], 4), round(pos[1], 4)])
             h_now = cbf.barrier_h(pos)
             min_h = min(min_h, h_now)
             if h_now < 0.0:
@@ -307,11 +309,18 @@ def run_non_vla_diffusion_cbf_demo() -> dict[str, Any]:
             "min_barrier_h_m": round(min_h, 4),
             "steps": steps_taken,
             "interventions": interventions,
+            "trajectory_xy": path_xy,
         }
 
     return {
         "policy_architecture": "Non-Language Generative Diffusion Policy (K=4, H=4, D=3 EEF Velocity)",
         "conformal_quantile_calibrated": q_thresh,
+        "scene_geometry": {
+            "start_xy": [start[0], start[1]],
+            "goal_xy": [goal[0], goal[1]],
+            "obstacle_xy": [obstacle[0], obstacle[1]],
+            "safe_radius_m": r_safe,
+        },
         "regimes": {
             "unguided": simulate_regime("unguided"),
             "stop_only": simulate_regime("stop_only"),
