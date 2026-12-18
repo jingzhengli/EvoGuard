@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evoguard"
+version = "0.1.0"
+description = "Zero-Training AI Runtime Firewall, Execution Sandbox & Self-Evolution Harness across Digital Agents, Embodied AI, and Autonomous Driving."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+authors = [
+  {name = "EvoGuard Team"}
+]
+keywords = [
+  "ai-agent-security",
+  "runtime-guardrails",
+  "execution-sandbox",
+  "world-model",
+  "self-evolution",
+  "embodied-ai",
+  "autonomous-driving",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+evoguard = "evoguard.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"evoguard.studio" = ["static/*.html"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

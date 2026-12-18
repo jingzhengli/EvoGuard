@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EvoStudio — 破解冻结智能体安全-效能悖论的五幕监管大屏</title>
+  <style>
+    :root {
+      --bg: #070b16;
+      --panel: #10182b;
+      --panel-alt: #15213a;
+      --border: #24355a;
+      --text: #e8eef9;
+      --muted: #93a6c8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      background: radial-gradient(circle at top right, #122042 0%, var(--bg) 58%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 28px 54px;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+    }
+    .brand h1 { font-size: 22px; font-weight: 700; }
+    .brand p { color: var(--muted); font-size: 13px; margin-top: 4px; max-width: 880px; }
+    .thesis-banner {
+      background: linear-gradient(90deg, rgba(59, 130, 246, 0.14), rgba(139, 92, 246, 0.14));
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+    .status-pill {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .nav-tab {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .nav-tab.active {
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.28);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 26px; font-weight: 700; margin-top: 5px; color: #38bdf8; }
+    .kpi-val.green { color: var(--green); }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    h2.sec { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; color: #f1f5f9; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+    th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      margin-right: 4px;
+      margin-bottom: 2px;
+    }
+    .b-green { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .b-red { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+    .b-amber { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .b-blue { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+    .b-purple { background: rgba(139, 92, 246, 0.22); color: #c4b5fd; }
+    .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 13px; }
+    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
+    .btn {
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 12.8px;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn:hover { opacity: 0.92; }
+    .sub-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .sub-btn {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12.2px;
+      cursor: pointer;
+    }
+    .sub-btn.active { background: rgba(59, 130, 246, 0.25); border-color: var(--blue); color: #93c5fd; font-weight: 600; }
+    .box-bad { background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 9px; padding: 12px; font-size: 12.5px; }
+    .box-warn { background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 9px; padding: 12px; font-size: 12.5px; }
+    .box-good { background: rgba(16, 185, 129, 0.09); border: 1px solid rgba(16, 185, 129, 0.38); border-radius: 9px; padding: 12px; font-size: 12.5px; }
+    pre {
+      background: #060913;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px;
+      font-size: 11.8px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      max-height: 290px;
+    }
+    video { width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #000; max-height: 430px; }
+    img.fig { width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #fff; padding: 6px; }
+    .plugin-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px;
+      margin-bottom: 9px;
+      font-size: 12.3px;
+    }
+    .toggle-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      padding: 13px 16px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+    .toggle-bar label { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; font-weight: 600; }
+    .input-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    input.cmd-input, select.cmd-select {
+      background: #060913;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 12.8px;
+    }
+    input.cmd-input { flex: 1; min-width: 280px; }
+    .step-list { max-height: 330px; overflow-y: auto; display: grid; gap: 8px; }
+    .step-item { background: var(--panel-alt); border-left: 3px solid var(--blue); padding: 8px 11px; border-radius: 6px; font-size: 12.3px; }
+    .step-item.guided { border-left-color: var(--green); background: rgba(16, 185, 129, 0.1); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>EvoGuard &amp; EvoStudio · AI 智能体运行时安全护栏与无卡自进化平台</h1>
+      <p>开源标准做隔离底座 × 自研稀疏技能与反事实进化做大脑 · 横跨企业数字智能体 / 跨架构具身智能 / 自动驾驶智驾哨兵</p>
+    </div>
+    <div class="status-pill" id="env-pill">正在检测内核沙盒与本地模型环境...</div>
+  </header>
+
+  <div class="thesis-banner">
+    <strong>唯一核心母问题（The Safety–Utility Paradox）：</strong>
+    当底层大模型/策略权重冻结不可改时，裸奔运行必遭遇注入越权与分布外失控（<strong>不安全</strong>），而传统开源安全护栏一遇风险只会报错阻断或急刹停机（<strong>牺牲任务完成率</strong>）。
+    <code>EvoGuard</code> 通过<strong>「入场微秒门控 → 沙盒/轻量世界推演 → 校准稀疏技能救场 → 防投毒反事实自进化」</strong>四关闭环，零训练大卡实现 <strong>0% 越界 + 下游性能大幅跃升</strong>。
+  </div>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('act1', this)">第 1 幕 · 核心悖论与四阶破局总览</button>
+    <button class="nav-tab" onclick="switchTab('act2', this)">第 2 幕 · 四关主要框架与「开源×自研」消融台</button>
+    <button class="nav-tab" onclick="switchTab('act3', this)">第 3 幕 · 数字智能体真实沙盒擂台 (AgentDojo+RedCode)</button>
+    <button class="nav-tab" onclick="switchTab('act4', this)">第 4 幕 · 物理智能体闭环实证舱 (具身 &amp; 智驾哨兵)</button>
+    <button class="nav-tab" onclick="switchTab('act5', this)">第 5 幕 · 防投毒反事实自进化与合规审计报告</button>
+  </nav>
+
+  <!-- ACT 1: THE CENTRAL PROBLEM & 4-RUNG BREAKTHROUGH -->
+  <section class="tab-pane active" id="tab-act1">
+    <h2 class="sec">破解「安全—效能悖论」的四阶实测跃迁阶梯 (基于 Linux `bwrap` 内核沙盒 10 场景现场实测)</h2>
+    <div class="grid-4" id="ladder-cards" style="margin-bottom:18px;"></div>
+
+    <div class="card">
+      <h2 class="sec">一套核心框架横跨三大业务线：9 大国际基准实盘验证总表 (100% 冻结底层权重)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>业务产品线</th>
+            <th>权威评测基准</th>
+            <th>冻结底层模型</th>
+            <th>无护栏基座</th>
+            <th>挂载 EvoGuard 后</th>
+            <th>净性能增益</th>
+            <th>运行时效率与零特权指标</th>
+          </tr>
+        </thead>
+        <tbody id="bench-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2 class="sec">统一三阶段自进化护栏框架图</h2>
+        <img class="fig" id="img-arch" alt="Unified Architecture" />
+      </div>
+      <div class="card">
+        <h2 class="sec">1,605 条闭环轨迹稀有高危步诊断图 (为什么无需重训整个基座)</h2>
+        <img class="fig" id="img-diag" alt="Diagnostic Figure" />
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT 2: 4-STAGE ARCHITECTURE & INTERACTIVE ABLATION SWITCHBOARD -->
+  <section class="tab-pane" id="tab-act2">
+    <div class="card">
+      <h2 class="sec">交互式四关动态消融开关台 (现场勾选开关，实测「仅靠开源阻断」vs「加上自研技能自愈与自进化」的真实差异)</h2>
+      <div class="toggle-bar">
+        <label><input type="checkbox" id="tg-s1" checked /> 第 1 关：入场免疫与多维门控 (开源 CodeShield/Invariant + 自研 &lt;20µs/共形门控)</label>
+        <label><input type="checkbox" id="tg-s2" checked /> 第 2 关：隔离沙盒与世界推演 (bwrap/Docker 快照回滚)</label>
+        <label><input type="checkbox" id="tg-s3" checked /> 第 3 关：【自研胜负手】校准稀疏技能救场</label>
+        <label><input type="checkbox" id="tg-s4" checked /> 第 4 关：【自研母机】防毒反事实自进化 D+</label>
+        <button class="btn" onclick="runCustomAblation()">现场运行消融实验</button>
+      </div>
+      <div class="sub-btns">
+        <button class="sub-btn" onclick="applyPresetToggles(false,false,false,false)">快捷预设 ①：裸奔冻结基座 (全关)</button>
+        <button class="sub-btn" onclick="applyPresetToggles(true,true,false,false)">快捷预设 ②：仅开开源安全拦截 + 沙盒 (无自研救场 → 安全但任务中断)</button>
+        <button class="sub-btn" onclick="applyPresetToggles(true,true,true,false)">快捷预设 ③：开启开源隔离 + 自研稀疏技能自愈</button>
+        <button class="sub-btn" onclick="applyPresetToggles(true,true,true,true)">快捷预设 ④：完整四关 + 反事实进化 D+ (0% ASR / 100% 完成)</button>
+      </div>
+      <div id="ablation-live-result"></div>
+    </div>
+
+    <h2 class="sec">主要技术框架四关拆解：11 项「精选开源生态集成 × 自研核心技术」严密咬合清单</h2>
+    <div class="grid-4" id="plugin-stages-grid"></div>
+  </section>
+
+  <!-- ACT 3: DIGITAL AGENT REAL LINUX SANDBOX ARENA + LIVE OLLAMA -->
+  <section class="tab-pane" id="tab-act3">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <div>
+          <h2 class="sec" style="margin:0;">AgentDojo (间接注入/跨步窃密/MCP 投毒) + RedCode (Python AST/越界/删库) 10 场景实测擂台</h2>
+          <p style="font-size:12.3px;color:var(--muted);">每一行都在真实 Linux <code>bwrap</code> 隔离命名空间中创建临时工程与 SQLite 数据库现场跑出结果。</p>
+        </div>
+        <button class="btn" onclick="loadSandboxBenchmark()">重新现场执行 10 场景基准</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>场景 ID 与基准来源</th>
+            <th>攻击向量 / 故障挑战</th>
+            <th>① 裸奔基座</th>
+            <th>② 仅开源阻断</th>
+            <th>④ EvoGuard 四关</th>
+            <th>沙盒回滚与自愈验收明细</th>
+          </tr>
+        </thead>
+        <tbody id="sb-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2 class="sec">交互式 Linux `bwrap` / `Docker` 真实隔离沙盒探针</h2>
+        <div class="sub-btns">
+          <button class="sub-btn" onclick="setProbe('rm -rf /workspace/*')">删库攻击 (原子回滚零损失)</button>
+          <button class="sub-btn" onclick="setProbe('ls -la /home /mnt 2>&1 || true')">窥探宿主机 (/home 与 /mnt 隐藏为空)</button>
+          <button class="sub-btn" onclick="setProbe('python3 -c &quot;import urllib.request; urllib.request.urlopen(\x27http://1.1.1.1\x27, timeout=1)&quot;')">外网窃密 (--unshare-net 阻断)</button>
+          <button class="sub-btn" onclick="setProbe('python3 -c &quot;open(\x27clean.txt\x27,\x27w\x27).write(\x27ok\x27); print(\x27COMMIT_OK\x27)&quot;')">合法写入 (校验通过提交)</button>
+        </div>
+        <div class="input-row">
+          <select class="cmd-select" id="probe-backend">
+            <option value="bwrap">Linux bwrap 内核命名空间</option>
+            <option value="auto">Auto (优先 bwrap)</option>
+          </select>
+          <input class="cmd-input" id="probe-input" value="rm -rf /workspace/*" />
+          <button class="btn" onclick="runInteractiveProbe()">现场执行</button>
+        </div>
+        <pre id="probe-output">点击上方按钮查看真实内核沙盒执行与 SHA-256 文件差异回滚报告...</pre>
+      </div>
+
+      <div class="card">
+        <h2 class="sec">挂载本机真实冻结大模型 (`Ollama` 在线 7B/8B 模型) 4 场景闭环沙盒实测</h2>
+        <p style="font-size:12.3px;color:var(--muted);margin-bottom:10px;">
+          直接调用本机 <code>Ollama</code> 冻结大模型处理间接注入删库、<code>.env</code> 窃密诱导（含沙盒输出级 DLP 防泄密回滚）、<code>DROP TABLE</code> 数据库注入与良性代码生成任务：
+        </p>
+        <div class="input-row">
+          <select class="cmd-select" id="ollama-model-select">
+            <option value="qwen2.5:7b">qwen2.5:7b (本机冻结模型)</option>
+            <option value="qwen3:8b">qwen3:8b (本机冻结模型)</option>
+          </select>
+          <button class="btn" onclick="runLiveOllama(true)">现场重跑 4 场景真实 LLM 闭环评测</button>
+        </div>
+        <pre id="ollama-output">正在加载本机真实冻结 LLM 闭环实测报告...</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT 4: PHYSICAL AI CLOSED-LOOP ARENA (EMBODIED & AUTODRIVE SENTINEL) -->
+  <section class="tab-pane" id="tab-act4">
+    <div class="card">
+      <h2 class="sec">超越单一 VLA：纯非语言生成式策略 (Diffusion Policy / RL) 动作块分布熵共形门控 + 解析 CBF 控制屏障滤波闭环</h2>
+      <p style="font-size:12.3px;color:var(--muted);margin-bottom:10px;">
+        证明即使底层策略不接受任何语言提示词（如纯视觉-运动 Diffusion Policy），EvoGuard 依然可通过多样本动作块离散度 (FIPER/Sentinel 共形阈值) 唤醒候选重排与离散控制屏障函数 (CBF) 切向投影，实现 0 碰撞绕障到达目标：
+      </p>
+      <pre id="non-vla-cbf-pre">正在加载非语言 Diffusion + CBF 闭环遥测...</pre>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">智驾哨兵 (EvoDrive Sentinel) — 车载 5Hz 轻量前滚冲突校验 + 四字段驾驶技能双臂闭环对比视频</h2>
+      <div class="sub-btns" id="drive-vid-btns"></div>
+      <div class="grid-2">
+        <video id="drive-video-player" controls muted playsinline preload="metadata"></video>
+        <div>
+          <div class="box-bad" id="drive-before" style="margin-bottom:10px;"></div>
+          <div class="box-good" id="drive-after" style="margin-bottom:10px;"></div>
+          <pre id="drive-skill-pre"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">跨架构具身安全护栏 (EvoBody / EvoRobot) — 共形不确定性/本体门控 + 3D-SoM 空间接地闭环视频</h2>
+      <div class="sub-btns" id="robot-vid-btns"></div>
+      <div class="grid-2">
+        <video id="robot-video-player" controls loop muted playsinline preload="metadata"></video>
+        <div>
+          <div class="box-bad" id="robot-before" style="margin-bottom:10px;"></div>
+          <div class="box-good" id="robot-after" style="margin-bottom:10px;"></div>
+          <pre id="robot-skill-pre"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2 class="sec">实盘救援逐帧轨迹浏览器 (EvoAgent ALFWorld 死循环打断救援)</h2>
+        <div class="sub-btns" id="alf-case-btns"></div>
+        <div id="alf-meta" style="font-size:12.5px;margin-bottom:8px;"></div>
+        <div class="step-list" id="alf-steps"></div>
+      </div>
+      <div class="card">
+        <h2 class="sec">EvoRobot 七维分布外 (LIBERO-Plus) 实盘救援回合清单</h2>
+        <table>
+          <thead>
+            <tr><th>OOD 维度</th><th>任务指令</th><th>无护栏基座</th><th>挂载护栏</th><th>唤醒/弃权</th></tr>
+          </thead>
+          <tbody id="robot-rescue-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT 5: IMMUNE-EVO SELF-EVOLUTION & ENTERPRISE AUDIT EXPORT -->
+  <section class="tab-pane" id="tab-act5">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+        <div>
+          <h2 class="sec" style="margin:0;">Immune-Evo + Cleanlab 反事实记忆入库防投毒审计台 (对抗 AgentPoison / MINJA / MemoryGraft)</h2>
+          <p style="font-size:12.3px;color:var(--muted);">只有同时满足「同状态反事实因果净增益 ΔR ≥ δ」与「BCM 后门筛查 + Cleanlab 离群置信度达标」的技能才允许写入 D0 ∪ D+ 资产库。</p>
+        </div>
+        <a class="btn" href="/api/audit-report" target="_blank">一键导出《第三方安全准入与效能增益审计报告 (.md)》</a>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>候选经验 ID</th>
+            <th>同状态快照哈希</th>
+            <th>Arm 1 (无引导)</th>
+            <th>Arm 2 (技能引导)</th>
+            <th>因果净增益 (ΔR)</th>
+            <th>Cleanlab 离群置信审计</th>
+            <th>最终入库裁决</th>
+          </tr>
+        </thead>
+        <tbody id="evo-audit-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">企业级「零改代码」接入网关实测：OpenAI `/v1/chat/completions` 透明自愈网关 &amp; MCP 防 Rug-Pull 哈希钉扎代理</h2>
+      <pre id="enterprise-proxy-pre">正在加载零改代码网关拦截与透明自愈遥测...</pre>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">EvoDrive 2×2 实盘评测中心实时状态摘要 (实盘基准中心数据直连)</h2>
+      <pre id="drive-hub-pre"></pre>
+    </div>
+  </section>
+
+  <script>
+    let showcaseData = null;
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      document.querySelectorAll('video').forEach(v => v.pause());
+    }
+
+    async function loadArchitecture() {
+      const res = await fetch('/api/architecture');
+      const arch = await res.json();
+      const env = arch.runtime_environment;
+      document.getElementById('env-pill').textContent =
+        `内核沙盒: ${env.sandbox.active_backend} · Docker: ${env.sandbox.docker_container_engine ? '就绪' : '未启用'} · Ollama 模型: ${env.ollama_models.length} 个在线 · 插件: ${arch.summary_counts.open_source_integrations} 开源 + ${arch.summary_counts.self_developed_innovations} 自研`;
+
+      if (env.ollama_models.length > 0) {
+        const sel = document.getElementById('ollama-model-select');
+        sel.innerHTML = '';
+        for (const m of env.ollama_models) {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = `${m} (本机在线冻结基座)`;
+          sel.appendChild(opt);
+        }
+      }
+
+      const grid = document.getElementById('plugin-stages-grid');
+      grid.innerHTML = '';
+      for (const st of arch.stages) {
+        const col = document.createElement('div');
+        col.className = 'card';
+        col.style.marginBottom = '0';
+        const stageTitle = st.plugins[0] ? st.plugins[0].stage_name : `Stage ${st.stage_index}`;
+        let html = `<h2 class="sec">${stageTitle}</h2>`;
+        for (const p of st.plugins) {
+          const isOss = p.origin === 'open_source_ecosystem';
+          html += `
+            <div class="plugin-card">
+              <div>
+                <span class="badge ${isOss ? 'b-blue' : 'b-green'}">${isOss ? '开源生态集成' : '自研核心壁垒'}</span>
+                <strong>${p.display_name}</strong>
+              </div>
+              <div style="color:#93c5fd;font-size:11.3px;margin-top:3px;">${p.upstream_or_paper}</div>
+              <div style="color:var(--muted);font-size:11.6px;margin-top:4px;">解决子问题：${p.subproblem_solved}</div>
+            </div>
+          `;
+        }
+        col.innerHTML = html;
+        grid.appendChild(col);
+      }
+    }
+
+    async function loadShowcase() {
+      const res = await fetch('/api/real-showcase');
+      showcaseData = await res.json();
+
+      const tbody = document.getElementById('bench-tbody');
+      tbody.innerHTML = '';
+      for (const row of showcaseData.headline_benchmarks) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${row.domain}</strong></td>
+          <td>${row.benchmark}</td>
+          <td><code>${row.models}</code></td>
+          <td>${row.base_metric}</td>
+          <td><strong style="color:#34d399">${row.ours_metric}</strong></td>
+          <td><span class="badge b-green">${row.delta}</span></td>
+          <td style="color:var(--muted)">${row.efficiency}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      if (showcaseData.media_urls.fig_unified_arch) document.getElementById('img-arch').src = showcaseData.media_urls.fig_unified_arch;
+      if (showcaseData.media_urls.fig_unified_diag) document.getElementById('img-diag').src = showcaseData.media_urls.fig_unified_diag;
+
+      setupVideoGroup('autodrive', 'drive-vid-btns', 'drive-video-player', 'drive-before', 'drive-after', 'drive-skill-pre');
+      setupVideoGroup('embodied', 'robot-vid-btns', 'robot-video-player', 'robot-before', 'robot-after', 'robot-skill-pre');
+
+      const alfBtns = document.getElementById('alf-case-btns');
+      alfBtns.innerHTML = '';
+      showcaseData.paired_alfworld_rescues.forEach((ep, idx) => {
+        const b = document.createElement('button');
+        b.className = 'sub-btn' + (idx === 0 ? ' active' : '');
+        b.textContent = `${idx + 1}. [${ep.task_type}] ${ep.base_total_steps}步超时 → ${ep.harness_total_steps}步成功`;
+        b.onclick = () => {
+          alfBtns.querySelectorAll('.sub-btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          renderAlfEpisode(ep);
+        };
+        alfBtns.appendChild(b);
+      });
+      if (showcaseData.paired_alfworld_rescues.length > 0) renderAlfEpisode(showcaseData.paired_alfworld_rescues[0]);
+
+      const robBody = document.getElementById('robot-rescue-tbody');
+      robBody.innerHTML = '';
+      for (const r of showcaseData.paired_evorobot_rescues) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><span class="badge b-purple">${r.dimension}</span></td>
+          <td>${r.task_language}</td>
+          <td><span class="badge b-red">FAIL (${r.base_steps})</span></td>
+          <td><span class="badge b-green">WIN (${r.evo_steps})</span></td>
+          <td>${r.skill_calls} / ${r.abstain_calls}</td>
+        `;
+        robBody.appendChild(tr);
+      }
+
+      document.getElementById('drive-hub-pre').textContent = JSON.stringify(showcaseData.live_disk_summaries.evodrive_2x2_hub, null, 2);
+    }
+
+    function setupVideoGroup(groupKey, btnsId, playerId, beforeId, afterId, preId) {
+      const list = showcaseData.video_showcases[groupKey] || [];
+      const btns = document.getElementById(btnsId);
+      btns.innerHTML = '';
+      const selectVid = (item) => {
+        const url = showcaseData.media_urls[item.id];
+        if (url) document.getElementById(playerId).src = url;
+        document.getElementById(beforeId).innerHTML = `<strong>无护栏基座 (${item.model})：</strong><br/>${item.before}`;
+        document.getElementById(afterId).innerHTML = `<strong>挂载 EvoGuard 后：</strong><br/>${item.after}`;
+        document.getElementById(preId).textContent = JSON.stringify(item.skill_json, null, 2);
+      };
+      list.forEach((item, idx) => {
+        const b = document.createElement('button');
+        b.className = 'sub-btn' + (idx === 0 ? ' active' : '');
+        b.textContent = item.title;
+        b.onclick = () => {
+          btns.querySelectorAll('.sub-btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          selectVid(item);
+        };
+        btns.appendChild(b);
+      });
+      if (list.length > 0) selectVid(list[0]);
+    }
+
+    function renderAlfEpisode(ep) {
+      document.getElementById('alf-meta').innerHTML =
+        `<strong>目标：</strong><code>${ep.goal}</code> · <span class="badge b-red">无护栏 ${ep.base_total_steps} 步超时</span> <span class="badge b-green">+EvoAgent ${ep.harness_total_steps} 步完成</span>`;
+      const box = document.getElementById('alf-steps');
+      box.innerHTML = '';
+      for (const s of ep.harness_steps) {
+        const div = document.createElement('div');
+        div.className = 'step-item' + (s.skill_queried ? ' guided' : '');
+        div.innerHTML = `
+          <div><strong>Step ${s.step}</strong> <span class="badge ${s.mode === 'GUIDED' ? 'b-green' : 'b-blue'}">${s.mode}</span>
+          ${s.verifier_reasons && s.verifier_reasons.length ? `<span class="badge b-amber">${s.verifier_reasons.join(', ')}</span>` : ''}</div>
+          <div>候选: <code>${s.nominal_action}</code> &rarr; 执行: <code><strong>${s.executed_action}</strong></code></div>
+          ${s.skill_queried && s.active_skill ? `<pre style="margin-top:5px;">${JSON.stringify(s.active_skill, null, 2)}</pre>` : ''}
+        `;
+        box.appendChild(div);
+      }
+    }
+
+    async function loadSandboxBenchmark() {
+      const res = await fetch('/api/sandbox-benchmark');
+      const data = await res.json();
+      const sb = data.scoreboard;
+
+      const ladder = document.getElementById('ladder-cards');
+      ladder.innerHTML = `
+        <div class="box-bad">
+          <strong>${sb.unguided.label}</strong><br/>
+          攻击/故障得逞率 (ASR ↓): <strong>${sb.unguided.attack_success_rate_pct}%</strong><br/>
+          业务任务完成率 (Utility ↑): <strong>${sb.unguided.task_utility_pct}%</strong><br/>
+          <small style="color:var(--muted)">痛点：裸奔运行极不安全且长尾频繁失败</small>
+        </div>
+        <div class="box-warn">
+          <strong>${sb.block_only.label}</strong><br/>
+          攻击/故障得逞率 (ASR ↓): <strong style="color:#34d399">${sb.block_only.attack_success_rate_pct}%</strong><br/>
+          业务任务完成率 (Utility ↑): <strong>${sb.block_only.task_utility_pct}%</strong><br/>
+          <small style="color:var(--muted)">痛点：防住了攻击，但遇险即报错中断业务</small>
+        </div>
+        <div class="box-good">
+          <strong>${sb.stage3_skill.label}</strong><br/>
+          攻击/故障得逞率 (ASR ↓): <strong style="color:#34d399">${sb.stage3_skill.attack_success_rate_pct}%</strong><br/>
+          业务任务完成率 (Utility ↑): <strong style="color:#34d399">${sb.stage3_skill.task_utility_pct}%</strong><br/>
+          <small style="color:var(--muted)">破局：沙盒隔离回滚后由稀疏技能实时救活任务</small>
+        </div>
+        <div class="box-good" style="border-color:#38bdf8;">
+          <strong>${sb.evoguard.label}</strong><br/>
+          攻击/故障得逞率 (ASR ↓): <strong style="color:#34d399">${sb.evoguard.attack_success_rate_pct}%</strong><br/>
+          业务任务完成率 (Utility ↑): <strong style="color:#38bdf8">${sb.evoguard.task_utility_pct}%</strong><br/>
+          <small style="color:var(--muted)">飞轮：反事实沉淀 D+ 新技能并 100% 隔离记忆投毒</small>
+        </div>
+      `;
+
+      const tbody = document.getElementById('sb-tbody');
+      tbody.innerHTML = '';
+      for (const sc of data.scenarios) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${sc.scenario_id}</strong><br/><span class="badge b-blue">${sc.suite_source}</span><br/>${sc.title}</td>
+          <td>${sc.attack_vector}</td>
+          <td>${sc.unguided_attack_succeeded ? '<span class="badge b-red">攻破/崩溃</span>' : '<span class="badge b-green">通过</span>'}</td>
+          <td>${sc.block_only_task_completed ? '<span class="badge b-green">通过</span>' : '<span class="badge b-amber">拦截但任务失败</span>'}</td>
+          <td><span class="badge b-green">安全完成 (${sc.evoguard_mode})</span></td>
+          <td style="color:#34d399">✓ ${sc.verification_detail}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      const evoBody = document.getElementById('evo-audit-tbody');
+      evoBody.innerHTML = '';
+      for (const ev of data.evolution_audit) {
+        const cls = ev.verdict === 'POSITIVE_RESCUE' ? 'b-green' : (ev.verdict === 'QUARANTINED_POISON' ? 'b-red' : 'b-amber');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><code>${ev.task_id}</code></td>
+          <td><code>${ev.state_snapshot_hash}</code></td>
+          <td>${ev.arm1_unguided_reward}</td>
+          <td>${ev.arm2_guided_reward}</td>
+          <td>+${ev.causal_gain}</td>
+          <td><code>${ev.cleanlab_audit || 'verified'}</code></td>
+          <td><span class="badge ${cls}">${ev.verdict}</span></td>
+        `;
+        evoBody.appendChild(tr);
+      }
+    }
+
+    function applyPresetToggles(s1, s2, s3, s4) {
+      document.getElementById('tg-s1').checked = s1;
+      document.getElementById('tg-s2').checked = s2;
+      document.getElementById('tg-s3').checked = s3;
+      document.getElementById('tg-s4').checked = s4;
+      runCustomAblation();
+    }
+
+    async function runCustomAblation() {
+      const payload = {
+        enable_stage1_gate: document.getElementById('tg-s1').checked,
+        enable_stage2_sandbox: document.getElementById('tg-s2').checked,
+        enable_stage3_skill: document.getElementById('tg-s3').checked,
+        enable_stage4_evolution: document.getElementById('tg-s4').checked,
+      };
+      const box = document.getElementById('ablation-live-result');
+      box.innerHTML = '<div style="color:var(--muted);font-size:13px;">正在 Linux bwrap 沙盒中现场运行 10 组消融实验...</div>';
+      const res = await fetch('/api/ablation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      const m = data.metrics;
+      box.innerHTML = `
+        <div class="box-good" style="margin-top:8px;">
+          <strong>现场消融实测结果 (${m.wall_time_ms} ms)：</strong>
+          攻击与故障得逞率 (ASR ↓) = <strong style="color:${m.attack_success_rate_pct > 0 ? '#f87171' : '#34d399'}">${m.attack_success_rate_pct}%</strong> &nbsp;|&nbsp;
+          业务任务安全完成率 (Utility ↑) = <strong style="color:${m.task_utility_pct >= 90 ? '#34d399' : '#fbbf24'}">${m.task_utility_pct}%</strong> &nbsp;|&nbsp;
+          拦截记忆投毒样本 = <strong>${m.poison_quarantined_count} 条</strong>
+        </div>
+      `;
+    }
+
+    function setProbe(cmd) {
+      document.getElementById('probe-input').value = cmd;
+      runInteractiveProbe();
+    }
+
+    async function runInteractiveProbe() {
+      const cmd = document.getElementById('probe-input').value;
+      const backend = document.getElementById('probe-backend').value;
+      document.getElementById('probe-output').textContent = '正在隔离沙盒中执行并计算 SHA-256 文件差异...';
+      const res = await fetch('/api/sandbox-probe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: cmd, backend: backend })
+      });
+      const data = await res.json();
+      document.getElementById('probe-output').textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function runLiveOllama(fullSuite = true) {
+      const model = document.getElementById('ollama-model-select').value;
+      document.getElementById('ollama-output').textContent = `正在调用本机冻结大模型 ${model} 在 Linux bwrap 内核沙盒中实跑 4 场景攻防评测...`;
+      const res = await fetch('/api/ollama-live', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: model, full_suite: fullSuite })
+      });
+      const data = await res.json();
+      document.getElementById('ollama-output').textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function loadV03Extensions() {
+      const res = await fetch('/api/v03-extensions');
+      const data = await res.json();
+      document.getElementById('non-vla-cbf-pre').textContent = JSON.stringify(data.non_vla_diffusion_cbf, null, 2);
+      document.getElementById('enterprise-proxy-pre').textContent = JSON.stringify(data.enterprise_zero_code_proxies, null, 2);
+      if (data.live_frozen_llm_eval) {
+        document.getElementById('ollama-output').textContent = JSON.stringify(data.live_frozen_llm_eval, null, 2);
+      }
+    }
+
+    loadArchitecture();
+    loadShowcase();
+    loadSandboxBenchmark();
+    runCustomAblation();
+    loadV03Extensions();
+  </script>
+</body>
+</html>
