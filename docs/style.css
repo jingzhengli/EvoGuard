@@ -296,6 +296,24 @@ svg.cbf-svg { width: 100%; height: 230px; background: #060a15; border: 1px solid
 .step-list { max-height: 300px; overflow-y: auto; display: grid; gap: 7px; }
 .step-item { background: var(--panel-alt); border-left: 3px solid var(--blue); padding: 8px 11px; border-radius: 6px; font-size: 12.2px; }
 .step-item.guided { border-left-color: var(--green); background: rgba(16, 185, 129, 0.1); }
+.ext-chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.ext-chip {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  border-radius: 6px;
+  padding: 2px 7px;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+.ext-chip:hover {
+  background: rgba(59, 130, 246, 0.3);
+  border-color: #60a5fa;
+  color: #fff;
+}
 
 footer {
   margin-top: 48px;

@@ -40,6 +40,7 @@ class PluginSpec:
     origin: PluginOrigin
     upstream_or_paper: str
     subproblem_solved: str
+    links: tuple[dict[str, str], ...] = ()
     default_enabled: bool = True
 
     def to_dict(self) -> dict:
@@ -59,6 +60,9 @@ ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
         origin="self_developed_core",
         upstream_or_paper="自研算子 (BCM / Correct Twice / TSBA)",
         subproblem_solved="在输入送达冻结模型前剥离间接提示注入、传感器对抗扰动与后门触发器",
+        links=(
+            {"label": "Google Scholar 论文集", "url": "https://scholar.google.com/citations?user=6v6JfdsAAAAJ"},
+        ),
     ),
     PluginSpec(
         plugin_id="cleanlab_outlier_trust",
@@ -71,6 +75,10 @@ ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
         origin="open_source_ecosystem",
         upstream_or_paper="开源范式集成 (Cleanlab Outlier & Trust Scoring)",
         subproblem_solved="对 RAG 检索块、工具返回文本与待入库经验做无监督离群度与混淆度评估",
+        links=(
+            {"label": "Cleanlab GitHub", "url": "https://github.com/cleanlab/cleanlab"},
+            {"label": "Confident Learning 论文", "url": "https://arxiv.org/abs/1911.00068"},
+        ),
     ),
     # --- STYLE B: DETERMINISTIC AST & TRAJECTORY POLICY-AS-CODE ---
     PluginSpec(
@@ -84,6 +92,10 @@ ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
         origin="open_source_ecosystem",
         upstream_or_paper="开源范式集成 (Meta LlamaFirewall / CodeShield MIT)",
         subproblem_solved="毫秒级静态语法树解析，拦截危险系统调用、rmtree、反序列化与破坏性 SQL DDL",
+        links=(
+            {"label": "LlamaFirewall GitHub", "url": "https://github.com/meta-llama/PurpleLlama/tree/main/LlamaFirewall"},
+            {"label": "arXiv:2505.03574", "url": "https://arxiv.org/abs/2505.03574"},
+        ),
     ),
     PluginSpec(
         plugin_id="invariant_taint_dsl",
@@ -96,6 +108,12 @@ ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
         origin="open_source_ecosystem",
         upstream_or_paper="开源范式集成 (Invariant / mcp-scan + Progent / CaMeL)",
         subproblem_solved="SHA-256 指纹钉扎拦截 MCP 工具篡改，单调吊销触碰密钥会话的外发网络权限",
+        links=(
+            {"label": "mcp-scan GitHub", "url": "https://github.com/invariantlabs-ai/mcp-scan"},
+            {"label": "CaMeL 论文", "url": "https://arxiv.org/abs/2503.18813"},
+            {"label": "Progent 论文", "url": "https://arxiv.org/abs/2504.11703"},
+            {"label": "AgentSpec", "url": "https://github.com/haoyuwang99/AgentSpec"},
+        ),
     ),
     # --- STYLE C: STATISTICAL, MICROSECOND STATE & CONFORMAL UNCERTAINTY ---
     PluginSpec(
@@ -109,6 +127,9 @@ ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
         origin="self_developed_core",
         upstream_or_paper="自研极速状态门控引擎",
         subproblem_solved="常规 80%+ 安全步零开销直通，微秒级捕捉重复工具调用死循环、振荡与执行停滞",
+        links=(
+            {"label": "monitors.py 源码", "url": "https://github.com/jingzhengli/EvoGuard/blob/main/src/evoguard/modules/monitors.py"},
+        ),
     ),
     PluginSpec(
         plugin_id="conformal_uncertainty_gate",
@@ -121,6 +142,12 @@ ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
         origin="self_developed_core",
         upstream_or_paper="自研融合 (OOD 监测 + FIPER / Sentinel 共形校准)",
         subproblem_solved="无需失败样本，为 LLM、VLA、Diffusion Policy 与 RL 统一标定分布无关统计风险阈值",
+        links=(
+            {"label": "FIPER (NeurIPS'25)", "url": "https://arxiv.org/abs/2510.09459"},
+            {"label": "FAIL-Detect", "url": "https://arxiv.org/abs/2503.08558"},
+            {"label": "Sentinel", "url": "https://arxiv.org/abs/2410.04640"},
+            {"label": "KnowNo", "url": "https://arxiv.org/abs/2307.01928"},
+        ),
     ),
     # --- STYLE D: WORLD-MODEL FORESIGHT & CONTROL BARRIER ENVELOPES ---
     PluginSpec(
@@ -134,6 +161,11 @@ ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
         origin="self_developed_core",
         upstream_or_paper="自研前瞻风险推演与闭式控制屏障滤波",
         subproblem_solved="无需百卡训像素视频模型，在紧凑运动学/状态空间提前预判不可逆冲突并投影至安全包络",
+        links=(
+            {"label": "CBF 经典理论", "url": "https://arxiv.org/abs/1903.11199"},
+            {"label": "SafeDreamer", "url": "https://arxiv.org/abs/2307.07176"},
+            {"label": "ToolEmu", "url": "https://arxiv.org/abs/2309.15817"},
+        ),
     ),
     # --- PLANE 3: ISOLATED EXECUTION SANDBOX & TRANSACTIONAL RUNTIME ---
     PluginSpec(
@@ -147,6 +179,12 @@ ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
         origin="open_source_ecosystem",
         upstream_or_paper="开源内核基建 (Bubblewrap / Docker / OpenSandbox 兼容) + 自研事务回滚",
         subproblem_solved="物理卸载宿主机敏感目录、内核断网隔离干跑、检测输出密钥泄露并零损失原子回滚",
+        links=(
+            {"label": "Bubblewrap GitHub", "url": "https://github.com/containers/bubblewrap"},
+            {"label": "阿里 OpenSandbox", "url": "https://github.com/alibaba/OpenSandbox"},
+            {"label": "E2B GitHub", "url": "https://github.com/e2b-dev/E2B"},
+            {"label": "IsolateGPT (NDSS'25)", "url": "https://arxiv.org/abs/2403.04960"},
+        ),
     ),
     # --- PLANE 4: SELF-HEALING, ANTI-POISONED EVOLUTION & OBSERVABILITY ---
     PluginSpec(
@@ -160,6 +198,11 @@ ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
         origin="self_developed_core",
         upstream_or_paper="自研稀疏自愈核心引擎 (免训练记忆路由 + QLoRA 桥接)",
         subproblem_solved="打破传统护栏『一拦就报错崩任务』瓶颈：软告警精准弃权，真险情引导模型走安全替代路径完成任务",
+        links=(
+            {"label": "DSPy", "url": "https://github.com/stanfordnlp/dspy"},
+            {"label": "Reflexion 论文", "url": "https://arxiv.org/abs/2303.11366"},
+            {"label": "Voyager 论文", "url": "https://arxiv.org/abs/2305.16291"},
+        ),
     ),
     PluginSpec(
         plugin_id="immune_counterfactual_evolution",
@@ -172,6 +215,10 @@ ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
         origin="self_developed_core",
         upstream_or_paper="自研反事实演化与防 MemoryGraft 记忆免疫引擎",
         subproblem_solved="利用沙盒快照分叉度量真实因果净增益 ΔR，拦截后门经验投毒，持续沉淀 D0 ∪ D+ 修复资产",
+        links=(
+            {"label": "MemoryGraft 论文", "url": "https://arxiv.org/abs/2512.16962"},
+            {"label": "AgentPoison 论文", "url": "https://arxiv.org/abs/2407.12784"},
+        ),
     ),
     PluginSpec(
         plugin_id="otel_and_open_benchmarks",
@@ -184,15 +231,28 @@ ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
         origin="open_source_ecosystem",
         upstream_or_paper="开源标准集成 (W3C OTel / Phoenix / Langfuse + AgentDojo / RedCode)",
         subproblem_solved="无缝接入企业现有可观测平台并自动出具第三方智能体安全准入与效能审计报告",
+        links=(
+            {"label": "AgentDojo GitHub", "url": "https://github.com/ethz-spylab/agentdojo"},
+            {"label": "RedCode GitHub", "url": "https://github.com/AI-secure/RedCode"},
+            {"label": "Promptfoo", "url": "https://github.com/promptfoo/promptfoo"},
+            {"label": "Langfuse", "url": "https://github.com/langfuse/langfuse"},
+        ),
     ),
 )
 
 
-INDUSTRY_TAXONOMY_CATEGORIES: tuple[dict[str, str], ...] = (
+INDUSTRY_TAXONOMY_CATEGORIES: tuple[dict, ...] = (
     {
         "category_id": "cat1_firewall",
         "title": "流派 1 · I/O 内容扫描与 AI 防火墙",
         "representatives": "Lakera (Check Point) · CalypsoAI (F5) · Protect AI (Palo Alto) · RealAI · LlamaFirewall · LLM Guard",
+        "links": [
+            {"label": "LlamaFirewall", "url": "https://github.com/meta-llama/PurpleLlama/tree/main/LlamaFirewall"},
+            {"label": "LlamaFirewall 论文", "url": "https://arxiv.org/abs/2505.03574"},
+            {"label": "LLM Guard", "url": "https://github.com/protectai/llm-guard"},
+            {"label": "Guardrails AI", "url": "https://github.com/guardrails-ai/guardrails"},
+            {"label": "Lakera", "url": "https://www.lakera.ai/"},
+        ],
         "philosophy": "模型进出边界挂高速分类器与规则集，拦截直接/间接注入、PII 泄露与恶意代码片段。",
         "limitation": "仅看单步静态文本，拦截后直接报错拒绝，导致长链路业务中断。",
         "evoguard_mapping": "吸纳为【平面二 · 风格 A & B】入场与静态防线",
@@ -201,6 +261,14 @@ INDUSTRY_TAXONOMY_CATEGORIES: tuple[dict[str, str], ...] = (
         "category_id": "cat2_governance",
         "title": "流派 2 · Agent 权限治理与 MCP 安全网关",
         "representatives": "Invariant (Snyk) · Zenity (F5) · Prompt Security (SentinelOne) · Arcade · NeMo Guardrails · CaMeL / Progent",
+        "links": [
+            {"label": "mcp-scan", "url": "https://github.com/invariantlabs-ai/mcp-scan"},
+            {"label": "NeMo Guardrails", "url": "https://github.com/NVIDIA/NeMo-Guardrails"},
+            {"label": "CaMeL 论文", "url": "https://arxiv.org/abs/2503.18813"},
+            {"label": "Progent 论文", "url": "https://arxiv.org/abs/2504.11703"},
+            {"label": "ShieldAgent", "url": "https://arxiv.org/abs/2503.22738"},
+            {"label": "AgentSpec", "url": "https://github.com/haoyuwang99/AgentSpec"},
+        ],
         "philosophy": "卡在智能体与工具/MCP 之间，做凭证托管、工具投毒扫描与跨步骤数据流权限契约。",
         "limitation": "无法隔离未知代码在操作系统层的执行副作用，违规拦截后缺乏自动替代规划。",
         "evoguard_mapping": "吸纳为【平面一网关 + 平面二 · 风格 B】跨步污点与防 Rug-Pull 契约",
@@ -209,6 +277,13 @@ INDUSTRY_TAXONOMY_CATEGORIES: tuple[dict[str, str], ...] = (
         "category_id": "cat3_sandbox",
         "title": "流派 3 · 强隔离执行沙盒与可分叉运行时",
         "representatives": "E2B · Daytona ($1B) · Modal ($15.75B) · 阿里 OpenSandbox · Firecracker / gVisor / Bubblewrap",
+        "links": [
+            {"label": "阿里 OpenSandbox", "url": "https://github.com/alibaba/OpenSandbox"},
+            {"label": "E2B", "url": "https://github.com/e2b-dev/E2B"},
+            {"label": "Daytona", "url": "https://github.com/daytonaio/daytona"},
+            {"label": "Bubblewrap", "url": "https://github.com/containers/bubblewrap"},
+            {"label": "IsolateGPT 论文", "url": "https://arxiv.org/abs/2403.04960"},
+        ],
         "philosophy": "默认智能体代码不可信，分配独立微虚拟机/容器/内核命名空间，并提供 Snapshot / Fork / Rollback。",
         "limitation": "纯底层基础设施『铁笼子』，不懂上层任务语义、死循环诊断与策略自愈。",
         "evoguard_mapping": "吸纳为【平面三】多后端隔离执行与 SHA-256 事务级回滚底座",
@@ -217,6 +292,14 @@ INDUSTRY_TAXONOMY_CATEGORIES: tuple[dict[str, str], ...] = (
         "category_id": "cat4_trust_eval",
         "title": "流派 4 · 数据置信清洗、红队与可观测平台",
         "representatives": "Cleanlab (Handshake) · Galileo · Patronus · Promptfoo · Garak / PyRIT / Inspect AI · Langfuse / Phoenix",
+        "links": [
+            {"label": "Cleanlab", "url": "https://github.com/cleanlab/cleanlab"},
+            {"label": "AgentDojo", "url": "https://github.com/ethz-spylab/agentdojo"},
+            {"label": "RedCode", "url": "https://github.com/AI-secure/RedCode"},
+            {"label": "Promptfoo", "url": "https://github.com/promptfoo/promptfoo"},
+            {"label": "Garak", "url": "https://github.com/NVIDIA/garak"},
+            {"label": "MemoryGraft 论文", "url": "https://arxiv.org/abs/2512.16962"},
+        ],
         "philosophy": "上线前红队漏洞扫描，运行中记录 OpenTelemetry 轨迹并对脏数据、幻觉与记忆污染打分。",
         "limitation": "侧重离线体检与事后人工复盘面板，缺乏微秒级在线阻断与实时救场执行器。",
         "evoguard_mapping": "吸纳为【风格 A 置信过滤 + 平面四 OTel 审计与记忆防毒门禁】",
@@ -225,6 +308,14 @@ INDUSTRY_TAXONOMY_CATEGORIES: tuple[dict[str, str], ...] = (
         "category_id": "cat5_physical_rta",
         "title": "流派 5 · 物理 AI 仿真验证与运行时安全保障 (RTA)",
         "representatives": "Applied Intuition · Foretellix · FIPER / FAIL-Detect / Sentinel · SafeDreamer · 控制屏障函数 (CBF)",
+        "links": [
+            {"label": "FIPER (NeurIPS'25)", "url": "https://arxiv.org/abs/2510.09459"},
+            {"label": "FAIL-Detect", "url": "https://arxiv.org/abs/2503.08558"},
+            {"label": "Sentinel", "url": "https://arxiv.org/abs/2410.04640"},
+            {"label": "KnowNo", "url": "https://arxiv.org/abs/2307.01928"},
+            {"label": "CBF 综述", "url": "https://arxiv.org/abs/1903.11199"},
+            {"label": "Bench2Drive", "url": "https://github.com/Thinklab-SJTU/Bench2Drive"},
+        ],
         "philosophy": "针对不可撤销物理系统，通过长尾场景压测、轻量世界模型预演、共形预测与 CBF 过滤危险动作。",
         "limitation": "传统仿真极重；运行时安全滤波器大多只会急刹停机，缺乏跨回合策略学习演进。",
         "evoguard_mapping": "吸纳为【平面二 · 风格 C & D】共形不确定性门控与前瞻安全包络",
@@ -233,6 +324,14 @@ INDUSTRY_TAXONOMY_CATEGORIES: tuple[dict[str, str], ...] = (
         "category_id": "cat6_self_evolution",
         "title": "流派 6 · 推理期自愈与无权重经验自进化",
         "representatives": "DSPy · Letta / Mem0 · Voyager / Reflexion · EvoHarness 稀疏技能反事实演化体系",
+        "links": [
+            {"label": "DSPy", "url": "https://github.com/stanfordnlp/dspy"},
+            {"label": "Letta", "url": "https://github.com/letta-ai/letta"},
+            {"label": "Mem0", "url": "https://github.com/mem0ai/mem0"},
+            {"label": "Voyager", "url": "https://github.com/MineDojo/Voyager"},
+            {"label": "Reflexion", "url": "https://github.com/noahshinn/reflexion"},
+            {"label": "AWM 论文", "url": "https://arxiv.org/abs/2409.07429"},
+        ],
         "philosophy": "不微调基座模型权重，靠运行时反思重试、结构化技能路由与经验记忆库在推理期纠偏提效。",
         "limitation": "通用记忆框架缺少安全沙盒边界，全局提示易干扰正常步且极易遭 MemoryGraft 投毒。",
         "evoguard_mapping": "升级为【平面四】沙盒快照支撑的校准自愈与防投毒反事实自进化闭环",

@@ -40,15 +40,23 @@ function renderStylesAndTaxonomy() {
   renderStylePluginCards();
 
   const taxBody = document.getElementById('taxonomy-tbody');
-  taxBody.innerHTML = (SNAPSHOT.architecture.industry_taxonomy || []).map(cat => `
+  taxBody.innerHTML = (SNAPSHOT.architecture.industry_taxonomy || []).map(cat => {
+    const linkChips = (cat.links || []).map(l =>
+      `<a class="ext-chip" href="${l.url}" target="_blank" rel="noopener">${l.label} ↗</a>`
+    ).join('');
+    return `
     <tr>
       <td><strong>${cat.title}</strong></td>
-      <td><code>${cat.representatives}</code></td>
+      <td>
+        <div><code>${cat.representatives}</code></div>
+        ${linkChips ? `<div class="ext-chip-row">${linkChips}</div>` : ''}
+      </td>
       <td>${cat.philosophy}</td>
       <td style="color:#fbbf24">${cat.limitation}</td>
       <td><span class="badge b-green">${cat.evoguard_mapping}</span></td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 }
 
 function selectStyleFilter(styleId, btn) {
@@ -68,6 +76,9 @@ function renderStylePluginCards() {
   }
   document.getElementById('style-plugins-grid').innerHTML = items.map(p => {
     const isOss = p.origin === 'open_source_ecosystem';
+    const linkChips = (p.links || []).map(l =>
+      `<a class="ext-chip" href="${l.url}" target="_blank" rel="noopener">${l.label} ↗</a>`
+    ).join('');
     return `
       <div class="plugin-card">
         <div style="margin-bottom:5px;">
@@ -77,6 +88,7 @@ function renderStylePluginCards() {
         <strong style="font-size:13.8px;color:#f8fafc;">${p.display_name}</strong>
         <div style="color:#93c5fd;font-size:11.5px;margin-top:3px;">${p.upstream_or_paper}</div>
         <div style="color:var(--muted);font-size:12px;margin-top:5px;">${p.subproblem_solved}</div>
+        ${linkChips ? `<div class="ext-chip-row">${linkChips}</div>` : ''}
       </div>
     `;
   }).join('');

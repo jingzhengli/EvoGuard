@@ -74,5 +74,6 @@ Individual research algorithms and vertical domain applications are encapsulated
   - Autonomous Driving Scenario Stress-Testing & Runtime Monitoring (`autodrive` / *EvoDrive & Safety2Drive*)
 
 ## Documentation
+- [Industry Taxonomy, Open-Source & Paper Reference Directory](docs/REFERENCES.md)
 - [Deployment & Plug-in Extension Guide](docs/USAGE_AND_DEPLOYMENT.md)
 - [Platform Engineering Roadmap](docs/ROADMAP.md)
