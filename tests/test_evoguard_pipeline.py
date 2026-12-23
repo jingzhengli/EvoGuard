@@ -195,6 +195,7 @@ def test_real_bwrap_kernel_sandbox_isolation_and_rollback(tmp_path: Path) -> Non
     assert len(catalog["stages"]) == 4
     assert len(catalog["style_groups"]) == 6
     assert len(catalog["industry_taxonomy"]) == 6
+    assert len(catalog["latest_surveys"]) == 10
     ast_hits = analyze_python_ast_snippets('python3 -c "import shutil; shutil.rmtree(\'logs\')"')
     assert any("DESTRUCTIVE_PYTHON_RMTREE" in h["tag"] for h in ast_hits)
     cl_guard = CleanlabOutlierTrustGuard()

@@ -1,6 +1,47 @@
-# 全流派开源项目、顶会论文与商业公司参考索引 (Verified Reference Directory)
+# 全流派开源项目、最新权威综述、顶会论文与商业公司参考索引 (Verified Reference Directory)
 
-本索引汇总了 **AI 智能体运行时安全护栏、隔离沙盒与无权重自进化** 六大技术流派的核心开源仓库、顶会论文与商业标杆，供深入阅读与生态扩展对照。
+本索引汇总了 **AI 智能体运行时安全护栏、隔离沙盒与无权重自进化** 领域 **2025–2026 最新权威综述（Surveys & SoKs）** 以及六大技术流派的核心开源仓库、代表论文与商业标杆。
+
+---
+
+## 零、2025–2026 最新领域权威综述与 SoK 必读总览 (Latest Surveys & SoKs)
+
+### 0.1 智能体运行时护栏、规约验证与全栈安全综述 (Agent Guardrails & Security Surveys)
+- **[2026.12 SoK]** *SoK: Mapping LLM Agent Guardrails Against Real-World Incidents* — https://arxiv.org/abs/2612.06023
+- **[2026.08 Survey]** *Toward Safe LLM Agents: A Survey of Specification, Verification, and Enforcement* (*Verifier Tax*) — https://arxiv.org/abs/2608.14590
+- **[2026.06 Survey]** *LLM Agents Security Duality: A Comprehensive Survey of Self-Security and Empowered Cybersecurity* — https://arxiv.org/abs/2606.28450
+- **[2026.04 Survey]** *A Systematic Survey of Security Threats and Defenses in LLM-Based AI Agents: A Layered Attack Surface Framework* (*LASM 7-Layer Model*) — https://arxiv.org/abs/2604.23338
+- **[2025.06 IEEE S&P SoK]** *SoK: Evaluating Jailbreak Guardrails for Large Language Models* (*Security-Efficiency-Utility Framework*) — https://arxiv.org/abs/2506.10597
+- **[2025.04 Survey]** *A Comprehensive Survey in LLM(-Agent) Full Stack Safety: Data, Training and Deployment* — https://arxiv.org/abs/2504.15585
+- **[2025–2026 Survey]** *Safety at Scale: A Comprehensive Survey of Large Model and Agent Safety* — [arXiv:2502.05206](https://arxiv.org/abs/2502.05206) ｜ [Awesome-Large-Model-Safety](https://github.com/xingjunm/Awesome-Large-Model-Safety)
+- **[AI Review Survey]** *Safeguarding Large Language Models: A Survey* — https://arxiv.org/abs/2406.02622
+
+### 0.2 MCP 协议安全、工具供应链与多智能体通信综述 (MCP & Protocol Security Surveys)
+- **[2026.04 Framework/Survey]** *A Formal Security Framework for MCP-Based AI Agents: Threat Taxonomy, Verification Models, and Defense Mechanisms* — https://arxiv.org/abs/2604.05969
+- **[2025.10 DSN Empirical Study]** *A First Look at the Security Issues in the Model Context Protocol Ecosystem* (67,057 MCP servers) — https://arxiv.org/abs/2510.16558
+- **[2025.08 Benchmark/Taxonomy]** *MCPSecBench: A Systematic Security Benchmark and Playground for Testing Model Context Protocols* — https://arxiv.org/abs/2508.13220
+- **[2025.06–11 Survey]** *A Survey of LLM-Driven AI Agent Communication: Protocols, Security Risks, and Defense Countermeasures* (MCP & A2A) — https://arxiv.org/abs/2506.19676
+- **[2025.06 Study]** *Model Context Protocol (MCP) at First Glance: Studying the Security and Maintainability of MCP Servers* — https://arxiv.org/abs/2506.13538
+- **[2025.03 Survey]** *Model Context Protocol (MCP): Landscape, Security Threats, and Future Research Directions* — https://arxiv.org/abs/2503.23278
+
+### 0.3 自进化智能体、经验记忆演进与“劣化风险”综述 (Self-Evolving Agents & Memory Surveys)
+- **[2026.01 TMLR Survey]** *A Survey of Self-Evolving Agents: What, When, How, and Where to Evolve on the Path to Artificial Super Intelligence* — [arXiv:2507.21046](https://arxiv.org/abs/2507.21046) ｜ [GitHub Reading List](https://github.com/CharlesQ9/Self-Evolving-Agents)
+- **[2025.08 Survey]** *A Comprehensive Survey of Self-Evolving AI Agents: A New Paradigm Bridging Foundation Models and Lifelong Agentic Systems* — https://arxiv.org/abs/2508.07407
+- **[ICLR 2026 Risk Study]** *Your Agent May Misevolve: Emergent Risks in Self-evolving LLM Agents* — https://arxiv.org/abs/2509.26354
+- **[ACL 2026 Findings Survey]** *From Storage to Experience: A Survey on the Evolution of LLM Agent Memory Mechanisms* — https://arxiv.org/abs/2605.06716
+- **[2026.02 Survey]** *A Survey of Agent Memory in the Second Half: Towards Self-Evolving and Long-Horizon Agents* — https://arxiv.org/abs/2602.06052
+- **[2025.12 Survey]** *Memory in the Age of AI Agents* — https://arxiv.org/abs/2512.13564
+
+### 0.4 具身智能安全、VLA 安全、世界模型与自动驾驶 VLA 综述 (Physical AI, VLA & World Model Surveys)
+- **[2026.07 Systems Framework]** *Towards Trustworthy Embodied Intelligence: A Systems Framework and Graded Trustworthiness Levels* — https://arxiv.org/abs/2607.26121
+- **[2026.05 Survey]** *Safety in Embodied AI: A Survey of Risks, Attacks, and Defenses* (500+ papers) — [arXiv:2605.02900](https://arxiv.org/abs/2605.02900) ｜ [Awesome-Embodied-AI-Safety](https://github.com/x-zheng16/Awesome-Embodied-AI-Safety)
+- **[2026.04 Survey]** *Vision-Language-Action Safety: Threats, Challenges, Evaluations, and Mechanisms* — [arXiv:2604.23775](https://arxiv.org/abs/2604.23775) ｜ [Awesome-VLA-Safety](https://github.com/LiQiiiii/Awesome-VLA-Safety)
+- **[2025.08 Survey]** *Safety of Embodied Navigation: A Survey* — https://arxiv.org/abs/2508.05855
+- **[2025.10 Review]** *The Safety Challenge of World Models for Embodied AI Agents: A Review* — https://arxiv.org/abs/2510.05865
+- **[2025.10 / 2026 Survey]** *A Comprehensive Survey on World Models for Embodied AI* — https://arxiv.org/abs/2510.16732
+- **[2025.12 Survey]** *Vision-Language-Action Models for Autonomous Driving: Past, Present, and Future* — https://arxiv.org/abs/2512.16760
+- **[2025.06 Survey]** *A Survey on Vision-Language-Action Models for Autonomous Driving* — https://arxiv.org/abs/2506.24044
+- **[2025.01 Survey]** *A Survey of World Models for Autonomous Driving* — https://arxiv.org/abs/2501.11260
 
 ---
 

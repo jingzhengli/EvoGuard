@@ -103,6 +103,7 @@
         <div class="sub-btns">
           <button class="sub-btn active" onclick="switchStyleView('styles', this)">平台内置算子分类（4 种护栏风格 + 沙盒 + 自愈）</button>
           <button class="sub-btn" onclick="switchStyleView('taxonomy', this)">全球六大行业流派全景对比表（公司 / 开源 / 定位映射）</button>
+          <button class="sub-btn" onclick="switchStyleView('surveys', this)">📚 2025–2026 最新权威综述与 SoK 清单（直达 arXiv / GitHub）</button>
         </div>
 
         <!-- View A: Filterable Guardrail Styles -->
@@ -124,6 +125,25 @@
               </tr>
             </thead>
             <tbody id="taxonomy-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- View C: 2025-2026 Latest Surveys & SoKs -->
+        <div id="view-surveys" style="display:none;">
+          <div style="margin-bottom:10px;font-size:12.5px;color:var(--muted);">
+            完整 29 篇已校验最新综述与六大流派开源仓库手册亦可直接查阅仓库文档：
+            <a class="ext-chip" href="https://github.com/jingzhengli/EvoGuard/blob/main/docs/REFERENCES.md" target="_blank" rel="noopener">docs/REFERENCES.md 全量索引 ↗</a>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>细分研究方向</th>
+                <th>发表时间 / 会议期刊</th>
+                <th>最新综述 / SoK 标题与直达链接</th>
+                <th>核心学术洞察与对本平台的支撑</th>
+              </tr>
+            </thead>
+            <tbody id="surveys-tbody"></tbody>
           </table>
         </div>
       </div>

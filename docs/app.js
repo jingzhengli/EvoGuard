@@ -27,6 +27,8 @@ function switchStyleView(view, btn) {
   btn.classList.add('active');
   document.getElementById('view-styles').style.display = view === 'styles' ? 'block' : 'none';
   document.getElementById('view-taxonomy').style.display = view === 'taxonomy' ? 'block' : 'none';
+  const surveyEl = document.getElementById('view-surveys');
+  if (surveyEl) surveyEl.style.display = view === 'surveys' ? 'block' : 'none';
 }
 
 function renderStylesAndTaxonomy() {
@@ -57,6 +59,26 @@ function renderStylesAndTaxonomy() {
     </tr>
   `;
   }).join('');
+
+  const surveyBody = document.getElementById('surveys-tbody');
+  if (surveyBody) {
+    surveyBody.innerHTML = (SNAPSHOT.architecture.latest_surveys || []).map(sv => {
+      const chips = (sv.links || []).map(l =>
+        `<a class="ext-chip" href="${l.url}" target="_blank" rel="noopener">${l.label} ↗</a>`
+      ).join('');
+      return `
+      <tr>
+        <td><span class="badge b-purple">${sv.track}</span></td>
+        <td style="white-space:nowrap;"><code>${sv.year}</code></td>
+        <td>
+          <strong>${sv.title}</strong>
+          <div class="ext-chip-row">${chips}</div>
+        </td>
+        <td style="color:var(--muted);">${sv.takeaway}</td>
+      </tr>
+      `;
+    }).join('');
+  }
 }
 
 function selectStyleFilter(styleId, btn) {

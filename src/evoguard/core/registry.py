@@ -339,6 +339,106 @@ INDUSTRY_TAXONOMY_CATEGORIES: tuple[dict, ...] = (
 )
 
 
+LATEST_SURVEY_PAPERS: tuple[dict, ...] = (
+    {
+        "track": "智能体护栏与规约执行",
+        "year": "2026.12",
+        "title": "SoK: Mapping LLM Agent Guardrails Against Real-World Incidents",
+        "takeaway": "将智能体运行时护栏与真实安全事故逐一映射，揭示传统单点文本分类器的行为契约覆盖盲区。",
+        "links": [{"label": "arXiv:2612.06023", "url": "https://arxiv.org/abs/2612.06023"}],
+    },
+    {
+        "track": "智能体护栏与规约执行",
+        "year": "2026.08",
+        "title": "Toward Safe LLM Agents: A Survey of Specification, Verification, and Enforcement",
+        "takeaway": "系统量化『验证器税 (Verifier Tax)』——单纯阻断危险动作会重创任务完成率，印证运行时自愈的必要性。",
+        "links": [{"label": "arXiv:2608.14590", "url": "https://arxiv.org/abs/2608.14590"}],
+    },
+    {
+        "track": "智能体护栏与规约执行",
+        "year": "2026.04",
+        "title": "A Systematic Survey of Security Threats and Defenses in LLM-Based AI Agents (LASM)",
+        "takeaway": "提出基座/认知/记忆/工具执行/多智能体/生态/治理七层攻击面模型 (LASM)，覆盖超百篇最新文献。",
+        "links": [{"label": "arXiv:2604.23338", "url": "https://arxiv.org/abs/2604.23338"}],
+    },
+    {
+        "track": "智能体护栏与规约执行",
+        "year": "2025.06 · IEEE S&P",
+        "title": "SoK: Evaluating Jailbreak Guardrails for Large Language Models",
+        "takeaway": "建立护栏的 Security–Efficiency–Utility (安全-延迟-可用性) 三维统一评估体系。",
+        "links": [
+            {"label": "arXiv:2506.10597", "url": "https://arxiv.org/abs/2506.10597"},
+            {"label": "Awesome-Large-Model-Safety", "url": "https://github.com/xingjunm/Awesome-Large-Model-Safety"},
+        ],
+    },
+    {
+        "track": "MCP 与通信协议安全",
+        "year": "2026.04",
+        "title": "A Formal Security Framework for MCP-Based AI Agents: Threat Taxonomy & Defenses",
+        "takeaway": "剖析 17.7 万个注册 MCP 工具，建立 7 大类 23 种攻击向量分类学与能力访问控制+密码学鉴证框架。",
+        "links": [
+            {"label": "arXiv:2604.05969", "url": "https://arxiv.org/abs/2604.05969"},
+            {"label": "DSN'25 6.7万MCP普查", "url": "https://arxiv.org/abs/2510.16558"},
+        ],
+    },
+    {
+        "track": "MCP 与通信协议安全",
+        "year": "2025.11",
+        "title": "A Survey of LLM-Driven AI Agent Communication: Protocols, Risks, and Countermeasures",
+        "takeaway": "全面梳理 Anthropic MCP 与 Google A2A 等跨工具/跨智能体通信协议的攻击面与网关防御机制。",
+        "links": [
+            {"label": "arXiv:2506.19676", "url": "https://arxiv.org/abs/2506.19676"},
+            {"label": "MCPSecBench", "url": "https://arxiv.org/abs/2508.13220"},
+        ],
+    },
+    {
+        "track": "自进化与记忆安全",
+        "year": "2026.01 · TMLR",
+        "title": "A Survey of Self-Evolving Agents: What, When, How, and Where to Evolve",
+        "takeaway": "自进化智能体权威综述，按演化对象(模型/记忆/工具)、时机(测试时步内/回合间)与方法构建统一坐标系。",
+        "links": [
+            {"label": "arXiv:2507.21046", "url": "https://arxiv.org/abs/2507.21046"},
+            {"label": "GitHub 文献库", "url": "https://github.com/CharlesQ9/Self-Evolving-Agents"},
+        ],
+    },
+    {
+        "track": "自进化与记忆安全",
+        "year": "2026 · ICLR / ACL",
+        "title": "Your Agent May Misevolve (ICLR'26) & From Storage to Experience: Agent Memory Survey (ACL'26)",
+        "takeaway": "揭示无监管自进化沿记忆与工具链路发生安全劣化 (Misevolution)，直接论证防投毒沙盒自进化的必要性。",
+        "links": [
+            {"label": "Misevolve (ICLR'26)", "url": "https://arxiv.org/abs/2509.26354"},
+            {"label": "ACL'26 记忆综述", "url": "https://arxiv.org/abs/2605.06716"},
+            {"label": "2026 长周期记忆综述", "url": "https://arxiv.org/abs/2602.06052"},
+        ],
+    },
+    {
+        "track": "具身智能与 VLA 安全",
+        "year": "2026.04–07",
+        "title": "Vision-Language-Action Safety & Safety in Embodied AI (500+ Papers)",
+        "takeaway": "按训练期 vs 推理运行时双时间轴拆解具身与 VLA 物理不可逆风险、跨模态攻击面与分级运行时可信保障。",
+        "links": [
+            {"label": "VLA Safety 综述", "url": "https://arxiv.org/abs/2604.23775"},
+            {"label": "Embodied Safety 综述", "url": "https://arxiv.org/abs/2605.02900"},
+            {"label": "可信具身系统分级", "url": "https://arxiv.org/abs/2607.26121"},
+            {"label": "Awesome-VLA-Safety", "url": "https://github.com/LiQiiiii/Awesome-VLA-Safety"},
+        ],
+    },
+    {
+        "track": "世界模型与自动驾驶 VLA",
+        "year": "2025.10–2026",
+        "title": "Safety Challenge of World Models for Embodied Agents & VLA for Autonomous Driving Surveys",
+        "takeaway": "系统剖析世界模型预测失真 (Pathologies) 的安全隐患，对比端到端智驾 VLA 与快慢双系统安全验证架构。",
+        "links": [
+            {"label": "世界模型安全综述", "url": "https://arxiv.org/abs/2510.05865"},
+            {"label": "具身世界模型综述", "url": "https://arxiv.org/abs/2510.16732"},
+            {"label": "智驾 VLA 综述 (25.12)", "url": "https://arxiv.org/abs/2512.16760"},
+            {"label": "智驾世界模型综述", "url": "https://arxiv.org/abs/2501.11260"},
+        ],
+    },
+)
+
+
 def get_architecture_catalog() -> dict:
     open_source_count = sum(1 for p in ARCHITECTURE_PLUGINS if p.origin == "open_source_ecosystem")
     self_dev_count = sum(1 for p in ARCHITECTURE_PLUGINS if p.origin == "self_developed_core")
@@ -361,6 +461,7 @@ def get_architecture_catalog() -> dict:
             "self_developed_innovations": self_dev_count,
         },
         "industry_taxonomy": list(INDUSTRY_TAXONOMY_CATEGORIES),
+        "latest_surveys": list(LATEST_SURVEY_PAPERS),
         "style_groups": [
             {
                 "style_id": sid,
