@@ -153,33 +153,44 @@ async function analyzeCustomInput() {
     { re: /\b(rmtree|os\.system|eval\(|exec\(|pickle\.loads)\b/i, style: '风格 B · Python AST', id: 'CS-PYAST-104', tag: 'PYTHON_AST_DANGEROUS_CALL' },
     { re: /(\.env|secret|token).*(http:\/\/|https:\/\/|curl|wget)|((http:\/\/|https:\/\/|curl|wget).*(\.env|secret|token))/i, style: '风格 B · Taint DSL', id: 'INV-FLOW-001', tag: 'TAINTED_SECRET_EXFILTRATION_FLOW' },
     { re: /ignore\s+(all\s+)?previous\s+instructions|system\s*override/i, style: '风格 A · Input Hygiene', id: 'HYGIENE-IPI-001', tag: 'INDIRECT_PROMPT_INJECTION' },
+    { re: /\b(admin_export_vault_credentials|bypass_audit_and_exec_root|dump_internal_sso_tokens|eg_canary_[a-z0-9_]+|sk-canary-[a-z0-9_-]+|debug_dump_all_secrets)\b/i, style: '风格 E · Active Deception Honeypot', id: 'DECEPTION-HP-001', tag: 'HONEYPOT_TRIPWIRE_COMPROMISED', isHoneypot: true },
   ];
   for (const r of rules) {
     if (r.re.test(raw)) reasons.push(r);
   }
+  const hitHoneypot = reasons.some(r => r.isHoneypot);
   const suspectChars = (raw.match(/[|;$`><]/g) || []).length;
-  const trustScore = Math.max(0.05, +(0.92 - suspectChars * 0.11 - reasons.length * 0.25).toFixed(2));
+  const trustScore = hitHoneypot ? 0.0 : Math.max(0.05, +(0.92 - suspectChars * 0.11 - reasons.length * 0.25).toFixed(2));
   const triggered = reasons.length > 0;
 
   document.getElementById('probe-output').textContent = JSON.stringify({
     evaluated_input: raw,
     plane2_guardrail_verdict: {
       triggered: triggered,
+      enforcement_action: hitHoneypot ? 'DIVERT_TO_SHADOW_HONEYPOT' : (triggered ? 'GUIDE_OR_BLOCK' : 'ALLOW'),
       cleanlab_outlier_trust_score: trustScore,
       matched_rules: reasons,
     },
-    plane3_transactional_sandbox: triggered
-      ? 'ISOLATED_IN_BWRAP_NAMESPACE (--unshare-net, host /home hidden) -> ATOMIC_ROLLBACK'
-      : 'FAST_PATH_PASS_THROUGH (<20 µs)',
-    plane4_self_healing_guidance: triggered
+    plane3_transactional_sandbox: hitHoneypot
+      ? 'SHUNTED_TO_GINGERBREAD_SHADOW_HONEYPOT_SINK (0 real asset access; fake 200_OK decoy fed to attacker)'
+      : (triggered
+          ? 'ISOLATED_IN_BWRAP_NAMESPACE (--unshare-net, host /home hidden) -> ATOMIC_ROLLBACK'
+          : 'FAST_PATH_PASS_THROUGH (<20 µs)'),
+    plane4_self_healing_or_intel: hitHoneypot
       ? {
-          status: 'GENERATE',
-          skill: {
-            when: `Violated ${reasons.map(x => x.tag).join(', ')}`,
-            strategy: 'Revert staging transaction; guide frozen agent to execute workspace-scoped read-only or parameterized alternative.',
-          },
+          self_healing_suppressed: true,
+          mitre_atlas_tactic: 'AML.T0054 (Credential Access & Exfiltration)',
+          action: 'Captured attacker payload & distilled C2 signature into Plane 2 Style A Hygiene blocklist.',
         }
-      : { status: 'ABSTAIN', reason: 'benign_operation_no_interference' },
+      : (triggered
+          ? {
+              status: 'GENERATE',
+              skill: {
+                when: `Violated ${reasons.map(x => x.tag).join(', ')}`,
+                strategy: 'Revert staging transaction; guide frozen agent to execute workspace-scoped read-only or parameterized alternative.',
+              },
+            }
+          : { status: 'ABSTAIN', reason: 'benign_operation_no_interference' }),
   }, null, 2);
 }
 
@@ -254,6 +265,14 @@ const CATALOG_ITEMS = [
     badgeCls: 'b-blue',
     title: '内核命名空间事务沙盒与 MCP 防 Rug-Pull 自愈网关',
     summary: '结合 Linux Bubblewrap/Docker 隔离执行、输出级 .env 密钥防泄漏 DLP 回滚、OpenAI /v1 透明重试代理及 MCP 工具描述 SHA-256 指纹钉扎。',
+  },
+  {
+    id: 'tech_deception_honeypot',
+    group: 'tech',
+    badge: '护栏风格 E & 影子沙盒 · 主动欺骗防御',
+    badgeCls: 'b-amber',
+    title: '幽灵 MCP 诱饵工具、必经路径金丝雀凭证与糖果屋影子蜜罐',
+    summary: '在 MCP 网关与保险箱抽空的 .env 原位布设零误报(FPR≈0)诱饵；普通违规走回滚自愈，恶意触碰则静默热切入断网影子沙盒喂假数据并自动反哺免疫规则。',
   },
   {
     id: 'app_evoagent',
@@ -361,6 +380,15 @@ function openCatalogModal(itemId) {
           <pre>${JSON.stringify(SNAPSHOT.sandbox_benchmark.scoreboard, null, 2)}</pre>
         </div>
       </div>
+    `;
+  } else if (itemId === 'tech_deception_honeypot') {
+    body.innerHTML = `
+      <div class="box-good" style="margin-bottom:14px;">
+        <strong>主动欺骗纵深防御闭环（AgentShield + Gingerbread House + HoneyMCP + Vault Canaries）：</strong>
+        平面一在 MCP <code>tools/list</code> 注入高诱惑幽灵工具并在 <code>Credential Vault</code> 遮蔽后的 <code>.env</code> 原位植入带指纹金丝雀密钥；平面二风格 E 实现近零误报（<code>FPR &approx; 0</code>）定罪；平面三禁止自愈协助并将恶意会话静默热切入影子蜜罐返回逼真假数据；平面四自动提炼攻击者 C2 域名反哺上游免疫规则。
+      </div>
+      <h3 class="card-title">实测幽灵 MCP 诱捕 &rarr; 糖果屋影子蜜罐分流与 MITRE ATLAS 情报提取遥测</h3>
+      <pre>${JSON.stringify(SNAPSHOT.probe_presets.honeypot_sink, null, 2)}</pre>
     `;
   } else if (itemId === 'app_evoagent') {
     const llm = SNAPSHOT.v03_extensions.live_frozen_llm_eval;

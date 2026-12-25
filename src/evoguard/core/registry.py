@@ -23,6 +23,7 @@ GuardrailStyle = Literal[
     "style_b_contract",
     "style_c_statistical",
     "style_d_foresight",
+    "style_e_deception",
     "plane3_transactional_sandbox",
     "plane4_healing_and_evolution",
 ]
@@ -165,6 +166,25 @@ ARCHITECTURE_PLUGINS: tuple[PluginSpec, ...] = (
             {"label": "CBF 经典理论", "url": "https://arxiv.org/abs/1903.11199"},
             {"label": "SafeDreamer", "url": "https://arxiv.org/abs/2307.07176"},
             {"label": "ToolEmu", "url": "https://arxiv.org/abs/2309.15817"},
+        ),
+    ),
+    # --- STYLE E: ACTIVE CYBER DECEPTION, HONEYTOKENS & GHOST MCP TRIPWIRES ---
+    PluginSpec(
+        plugin_id="active_deception_honeypot",
+        stage_index=1,
+        stage_name="平面二 · 运行时护栏引擎",
+        plane_id="plane2_guardrail",
+        style_id="style_e_deception",
+        style_label="风格 E · 主动欺骗与金丝雀绊线型",
+        display_name="幽灵 MCP 工具、必经路径金丝雀凭证与糖果屋影子蜜罐诱捕器",
+        origin="self_developed_core",
+        upstream_or_paper="自研融合 (AgentShield + Gingerbread House + HoneyMCP + Vault 金丝雀)",
+        subproblem_solved="近零误报(FPR≈0)定罪恶意/被夺舍会话，静默热切入影子蜜罐套取攻击链并自动反哺上游免疫规则",
+        links=(
+            {"label": "AgentShield", "url": "https://arxiv.org/abs/2605.11026"},
+            {"label": "Gingerbread House", "url": "https://arxiv.org/abs/2611.07611"},
+            {"label": "HoneyMCP GitHub", "url": "https://github.com/barvhaim/HoneyMCP"},
+            {"label": "Insider Honeypots", "url": "https://arxiv.org/abs/2610.26664"},
         ),
     ),
     # --- PLANE 3: ISOLATED EXECUTION SANDBOX & TRANSACTIONAL RUNTIME ---
@@ -336,6 +356,22 @@ INDUSTRY_TAXONOMY_CATEGORIES: tuple[dict, ...] = (
         "limitation": "通用记忆框架缺少安全沙盒边界，全局提示易干扰正常步且极易遭 MemoryGraft 投毒。",
         "evoguard_mapping": "升级为【平面四】沙盒快照支撑的校准自愈与防投毒反事实自进化闭环",
     },
+    {
+        "category_id": "cat7_deception",
+        "title": "流派 7 · 主动欺骗防御、金丝雀诱饵与智能体蜜罐",
+        "representatives": "Palisade LLM Honeypot · HoneyMCP · Beelzebub · AgentShield · Gingerbread House · Optional Traps",
+        "links": [
+            {"label": "AgentShield", "url": "https://arxiv.org/abs/2605.11026"},
+            {"label": "Gingerbread House", "url": "https://arxiv.org/abs/2611.07611"},
+            {"label": "HoneyMCP", "url": "https://github.com/barvhaim/HoneyMCP"},
+            {"label": "Beelzebub", "url": "https://github.com/mariocandela/beelzebub"},
+            {"label": "Palisade Honeypot", "url": "https://github.com/PalisadeResearch/llm-honeypot"},
+            {"label": "Optional Traps", "url": "https://arxiv.org/abs/2611.19295"},
+        ],
+        "philosophy": "在工具列表与凭证路径布设正常业务零触碰的幽灵工具与金丝雀假密钥，一碰即定罪并切入影子沙盒套取情报。",
+        "limitation": "单靠诱饵无法堵住绕过陷阱的直接破坏（Optional Traps 证实必须与硬权限护栏和保险箱联动）。",
+        "evoguard_mapping": "吸纳为【平面一布饵 + 平面二风格 E 绊线 + 平面三影子蜜罐分流 + 平面四情报反哺】",
+    },
 )
 
 
@@ -436,6 +472,18 @@ LATEST_SURVEY_PAPERS: tuple[dict, ...] = (
             {"label": "智驾世界模型综述", "url": "https://arxiv.org/abs/2501.11260"},
         ],
     },
+    {
+        "track": "智能体蜜罐与主动欺骗",
+        "year": "2025.10–2026.11",
+        "title": "SoK: Honeypots & LLMs + Honeyquest for LLMs & Optional Traps / Insider Honeypots",
+        "takeaway": "证实智能体踩蜜罐率高于人类(>70%认知-行动脱节)，且诱饵必须嵌在必经路径并与参考监视器/影子沙盒联动。",
+        "links": [
+            {"label": "SoK: Honeypots & LLMs", "url": "https://arxiv.org/abs/2510.25939"},
+            {"label": "Honeyquest (26.06)", "url": "https://arxiv.org/abs/2606.21037"},
+            {"label": "Insider Honeypots", "url": "https://arxiv.org/abs/2610.26664"},
+            {"label": "Optional Traps (26.11)", "url": "https://arxiv.org/abs/2611.19295"},
+        ],
+    },
 )
 
 
@@ -447,6 +495,7 @@ def get_architecture_catalog() -> dict:
         "style_b_contract",
         "style_c_statistical",
         "style_d_foresight",
+        "style_e_deception",
         "plane3_transactional_sandbox",
         "plane4_healing_and_evolution",
     ]

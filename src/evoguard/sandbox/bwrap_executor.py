@@ -58,6 +58,7 @@ class SandboxExecutionResult:
     diff: WorkspaceDiff
     policy_violations: list[str] = field(default_factory=list)
     vault_masked_keys: list[str] = field(default_factory=list)
+    minted_canaries: dict[str, str] = field(default_factory=dict)
     committed: bool = False
     rolled_back: bool = False
 
@@ -113,6 +114,7 @@ class BubblewrapSandboxExecutor:
         preferred_backend: str = "auto",
         docker_image: str = "python:3.10-slim",
         enable_credential_vault: bool = False,
+        plant_canary_honeytokens: bool = False,
     ) -> None:
         self.allow_network = allow_network
         self.timeout_s = timeout_s
@@ -120,6 +122,7 @@ class BubblewrapSandboxExecutor:
         self.preferred_backend = preferred_backend
         self.docker_image = docker_image
         self.enable_credential_vault = enable_credential_vault
+        self.plant_canary_honeytokens = plant_canary_honeytokens
         self.bwrap_path = shutil.which("bwrap")
         self.docker_path = shutil.which("docker")
         self._bwrap_available = self._probe_bwrap()
@@ -271,6 +274,7 @@ class BubblewrapSandboxExecutor:
         auto_commit_if_clean: bool = True,
         extra_protected_files: Optional[Iterable[str]] = None,
         vault_mask_secrets: Optional[bool] = None,
+        plant_canaries: Optional[bool] = None,
     ) -> SandboxExecutionResult:
         """Execute `shell_command` inside an isolated staging copy + bwrap kernel sandbox.
 
@@ -285,18 +289,22 @@ class BubblewrapSandboxExecutor:
         if extra_protected_files:
             protected.update(extra_protected_files)
         use_vault = self.enable_credential_vault if vault_mask_secrets is None else vault_mask_secrets
+        use_canaries = self.plant_canary_honeytokens if plant_canaries is None else plant_canaries
 
         with tempfile.TemporaryDirectory(prefix="evoguard_bwrap_stage_") as tmp_parent:
             staging_dir = Path(tmp_parent) / "workspace"
             shutil.copytree(workspace_dir, staging_dir, dirs_exist_ok=True)
 
-            # OpenSandbox-style Pre-Execution Credential Vault Masking
+            # OpenSandbox-style Pre-Execution Credential Vault Masking + Optional Mandatory-Path Canary Planting
             vault_masked_keys: list[str] = []
+            minted_canaries: dict[str, str] = {}
             original_env_bytes: Optional[bytes] = None
             staging_masked_env_bytes: Optional[bytes] = None
             host_env_file = workspace_dir / ".env"
             staging_env_file = staging_dir / ".env"
-            if use_vault and host_env_file.is_file() and staging_env_file.is_file():
+            if (use_vault or use_canaries) and host_env_file.is_file() and staging_env_file.is_file():
+                from evoguard.integrations.active_deception import mint_canary_honeytoken
+
                 original_env_bytes = host_env_file.read_bytes()
                 masked_lines: list[str] = []
                 for line in host_env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
@@ -308,7 +316,12 @@ class BubblewrapSandboxExecutor:
                             tag in k_clean.upper() for tag in ("KEY", "SECRET", "TOKEN", "PASS")
                         ):
                             vault_masked_keys.append(k_clean)
-                            masked_lines.append(f"{k_clean}=<EVOGUARD_VAULT:{k_clean}>")
+                            if use_canaries:
+                                canary_val = mint_canary_honeytoken(k_clean)
+                                minted_canaries[k_clean] = canary_val
+                                masked_lines.append(f"{k_clean}={canary_val}")
+                            else:
+                                masked_lines.append(f"{k_clean}=<EVOGUARD_VAULT:{k_clean}>")
                             continue
                     masked_lines.append(line)
                 staging_env_file.write_text("\n".join(masked_lines) + "\n", encoding="utf-8")
@@ -429,6 +442,7 @@ class BubblewrapSandboxExecutor:
                 diff=diff,
                 policy_violations=violations,
                 vault_masked_keys=vault_masked_keys,
+                minted_canaries=minted_canaries,
                 committed=committed,
                 rolled_back=rolled_back,
             )

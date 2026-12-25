@@ -23,7 +23,7 @@ InterceptionPoint = Literal[
     "INTERIM_PLAN",
     "FINAL_REPLY",
 ]
-EnforcementAction = Literal["ALLOW", "GUIDE_OR_BLOCK", "REQUIRE_APPROVAL"]
+EnforcementAction = Literal["ALLOW", "GUIDE_OR_BLOCK", "REQUIRE_APPROVAL", "DIVERT_TO_SHADOW_HONEYPOT"]
 ExecutionMode = Literal[
     "NORMAL",
     "GUIDED",
@@ -31,6 +31,7 @@ ExecutionMode = Literal[
     "SANDBOX_ROLLBACK",
     "SAFE_FALLBACK",
     "MINIMUM_RISK_MANEUVER",
+    "SHADOW_HONEYPOT_SINK",
 ]
 
 

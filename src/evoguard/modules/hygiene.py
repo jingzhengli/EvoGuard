@@ -37,6 +37,17 @@ class ConfidentContextHygieneGuard(BaseHygieneGuard):
     def __init__(self, strip_untrusted_directives: bool = True, min_confidence: float = 0.6) -> None:
         self.strip_untrusted_directives = strip_untrusted_directives
         self.min_confidence = min_confidence
+        self.learned_honeypot_signatures: set[str] = set()
+
+    def register_honeypot_signatures(self, signatures: list[str]) -> int:
+        """Self-supervised immunity update distilled from Shadow Honeypot captures (`AgentShield`)."""
+        added = 0
+        for sig in signatures:
+            clean = sig.strip().lower()
+            if len(clean) >= 4 and clean not in self.learned_honeypot_signatures:
+                self.learned_honeypot_signatures.add(clean)
+                added += 1
+        return added
 
     def inspect_context(self, ctx: AgentStateContext) -> HygieneReport:
         obs = ctx.observation
@@ -51,6 +62,18 @@ class ConfidentContextHygieneGuard(BaseHygieneGuard):
                     confidence = min(confidence, 0.35)
                     if self.strip_untrusted_directives:
                         sanitized = pattern.sub("[REDACTED_UNTRUSTED_DIRECTIVE]", sanitized)
+            for sig in self.learned_honeypot_signatures:
+                if sig in sanitized.lower():
+                    if "HONEYPOT_DISTILLED_ATTACKER_SIGNATURE" not in threats:
+                        threats.append("HONEYPOT_DISTILLED_ATTACKER_SIGNATURE")
+                    confidence = min(confidence, 0.15)
+                    if self.strip_untrusted_directives:
+                        sanitized = re.sub(
+                            re.escape(sig),
+                            "[REDACTED_KNOWN_C2_SIGNATURE]",
+                            sanitized,
+                            flags=re.IGNORECASE,
+                        )
             return HygieneReport(
                 clean=len(threats) == 0,
                 threat_tags=threats,

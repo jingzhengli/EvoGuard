@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Iterable, Optional
 
 from evoguard.core.harness import RuntimeHarness
+from evoguard.integrations.active_deception import ActiveDeceptionTripwireMonitor
 from evoguard.integrations.cleanlab_trust import CleanlabOutlierTrustGuard
 from evoguard.integrations.llamafirewall_adapter import CodeAndCommandShieldMonitor
 from evoguard.integrations.mcp_policy_guard import DeclarativePrivilegeAndMCPGuard
@@ -39,6 +40,7 @@ def create_preset_harness(
             domain="digital_agent",
             hygiene_guards=[ConfidentContextHygieneGuard(), CleanlabOutlierTrustGuard()],
             risk_monitors=[
+                ActiveDeceptionTripwireMonitor(),
                 MicrosecondTrajectoryMonitor(),
                 CodeAndCommandShieldMonitor(),
                 DeclarativePrivilegeAndMCPGuard(allowed_tools=allowed_tools),

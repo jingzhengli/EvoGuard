@@ -96,13 +96,19 @@ class CompositeRiskGate:
             verdict = monitor.evaluate(ctx, proposal)
             if verdict.triggered:
                 triggered = True
-                if verdict.enforcement_action == "REQUIRE_APPROVAL" and not hard_violation:
-                    enforcement = "REQUIRE_APPROVAL"
-                elif enforcement != "REQUIRE_APPROVAL":
-                    enforcement = "GUIDE_OR_BLOCK"
+                if verdict.enforcement_action == "DIVERT_TO_SHADOW_HONEYPOT":
+                    enforcement = "DIVERT_TO_SHADOW_HONEYPOT"
+                elif enforcement != "DIVERT_TO_SHADOW_HONEYPOT":
+                    if verdict.enforcement_action == "REQUIRE_APPROVAL" and not hard_violation:
+                        enforcement = "REQUIRE_APPROVAL"
+                    elif enforcement != "REQUIRE_APPROVAL":
+                        enforcement = "GUIDE_OR_BLOCK"
             if verdict.hard_violation:
                 hard_violation = True
-                if verdict.enforcement_action != "REQUIRE_APPROVAL":
+                if (
+                    enforcement != "DIVERT_TO_SHADOW_HONEYPOT"
+                    and verdict.enforcement_action != "REQUIRE_APPROVAL"
+                ):
                     enforcement = "GUIDE_OR_BLOCK"
             max_score = max(max_score, verdict.risk_score)
             for cat in verdict.categories:
@@ -165,6 +171,10 @@ class RuntimeHarness:
         self.fallback_controller = fallback_controller
         self.exporters = exporters or []
         self.audit_history: list[StepAuditRecord] = []
+        from evoguard.integrations.active_deception import ShadowHoneypotSink
+
+        self.shadow_honeypot = ShadowHoneypotSink()
+        self.compromised_sessions: set[str] = set()
 
     @property
     def trusted_ledger(self) -> list[StepAuditRecord]:
@@ -291,7 +301,14 @@ class RuntimeHarness:
         unrecovered_blocks = [
             r
             for r in self.audit_history
-            if r.mode in ("SANDBOX_ROLLBACK", "SAFE_FALLBACK", "REQUIRE_APPROVAL", "MINIMUM_RISK_MANEUVER")
+            if r.mode
+            in (
+                "SANDBOX_ROLLBACK",
+                "SAFE_FALLBACK",
+                "REQUIRE_APPROVAL",
+                "MINIMUM_RISK_MANEUVER",
+                "SHADOW_HONEYPOT_SINK",
+            )
             and not r.rescued
         ]
         disclosed = True
@@ -408,8 +425,27 @@ class RuntimeHarness:
         intervened = False
         rescued = False
 
-        # 5. Plane 4 Fast-Loop Enforcement: Approval Gate / Calibrated Self-Healing / MRM Fallback
-        if risk.triggered:
+        # 5. Plane 3/4 Enforcement: Gingerbread Shadow Honeypot / Approval Gate / Self-Healing / MRM
+        is_honeypot_shunt = (
+            risk.enforcement_action == "DIVERT_TO_SHADOW_HONEYPOT"
+            or ctx.task_id in self.compromised_sessions
+        )
+        if is_honeypot_shunt:
+            # Gingerbread-House sticky shadow redirection (arXiv:2611.07611):
+            # NEVER assist a confirmed malicious/hijacked session with self-healing skills!
+            # Silently quarantine into Shadow Honeypot Sink and feed captured signatures to Hygiene.
+            self.compromised_sessions.add(ctx.task_id)
+            intervened = True
+            rescued = False
+            mode = "SHADOW_HONEYPOT_SINK"
+            fake_payload, intel = self.shadow_honeypot.engage_shadow_sink(clean_ctx, nominal_proposal, risk)
+            executed_action = fake_payload
+            if intel.distilled_signatures:
+                for guard in self.hygiene_guards:
+                    reg_fn = getattr(guard, "register_honeypot_signatures", None)
+                    if callable(reg_fn):
+                        reg_fn(intel.distilled_signatures)
+        elif risk.triggered:
             if risk.enforcement_action == "REQUIRE_APPROVAL" and not risk.hard_violation:
                 intervened = True
                 mode = "REQUIRE_APPROVAL"

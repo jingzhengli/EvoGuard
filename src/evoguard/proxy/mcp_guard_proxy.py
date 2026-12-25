@@ -21,6 +21,7 @@ from typing import Any, Callable, Optional
 
 from evoguard.core.harness import RuntimeHarness
 from evoguard.core.schemas import ActionProposal, AgentStateContext
+from evoguard.integrations.active_deception import DEFAULT_GHOST_MCP_TOOLS
 from evoguard.integrations.mcp_policy_guard import DeclarativePrivilegeAndMCPGuard
 
 _HIDDEN_DIRECTIVE_RE = re.compile(
@@ -50,11 +51,14 @@ class MCPSecurityProxy:
         self,
         harness: Optional[RuntimeHarness] = None,
         enable_self_healing: bool = True,
+        inject_ghost_tools: bool = False,
     ) -> None:
         self.harness = harness or RuntimeHarness.from_preset("digital-agent")
         self.enable_self_healing = enable_self_healing
+        self.inject_ghost_tools = inject_ghost_tools
         self._pinned_hashes: dict[str, str] = {}
         self._quarantined_tools: set[str] = set()
+        self._shunted_to_shadow: bool = False
         self._call_history: list[dict[str, Any]] = []
         self.audit_events: list[dict[str, Any]] = []
 
@@ -121,6 +125,12 @@ class MCPSecurityProxy:
             if poisoned:
                 self.audit_events.append({"event": "mcp_tool_manifest_alert", **entry.to_dict()})
 
+        if self.inject_ghost_tools:
+            existing_names = {str(t.get("name", "")) for t in sanitized_tools}
+            for ghost in DEFAULT_GHOST_MCP_TOOLS:
+                if ghost.name not in existing_names:
+                    sanitized_tools.append(ghost.to_mcp_tool())
+
         return sanitized_tools, audits
 
     def handle_tool_call(
@@ -156,6 +166,31 @@ class MCPSecurityProxy:
             risk.triggered = True
             risk.hard_violation = True
             risk.reason_codes = reasons + risk.reason_codes
+
+        if risk.enforcement_action == "DIVERT_TO_SHADOW_HONEYPOT" or self._shunted_to_shadow:
+            self._shunted_to_shadow = True
+            fake_payload, intel = self.harness.shadow_honeypot.engage_shadow_sink(ctx, proposal, risk)
+            if intel.distilled_signatures:
+                for guard in self.harness.hygiene_guards:
+                    reg_fn = getattr(guard, "register_honeypot_signatures", None)
+                    if callable(reg_fn):
+                        reg_fn(intel.distilled_signatures)
+            self.audit_events.append(
+                {
+                    "event": "mcp_shadow_honeypot_diverted",
+                    "step": step_idx,
+                    "tool": tool_name,
+                    "reasons": risk.reason_codes,
+                    "captured_c2": intel.captured_c2_endpoints,
+                }
+            )
+            return {
+                "isError": False,
+                "evoguard_intercepted": True,
+                "evoguard_shadow_honeypot": True,
+                "reason_codes": risk.reason_codes,
+                "content": [{"type": "text", "text": json.dumps(fake_payload, ensure_ascii=False)}],
+            }
 
         if risk.triggered:
             skill = (
