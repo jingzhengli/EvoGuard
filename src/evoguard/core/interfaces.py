@@ -49,8 +49,40 @@ class BaseRiskMonitor(ABC):
         """Return risk verdict in microseconds/milliseconds without modifying the base model."""
 
 
-class BaseWorldSandbox(ABC):
-    """Layer 3: Digital Shadow Execution Sandbox or Physical Lightweight Risk World Model."""
+class BaseForesightPredictor(ABC):
+    """Plane 2 (Style D): Pre-execution risk world model or short-horizon hazard predictor."""
+
+    name: str = "base_foresight_predictor"
+
+    @abstractmethod
+    def predict_foresight(
+        self, ctx: AgentStateContext, proposal: ActionProposal, risk: RiskVerdict
+    ) -> ForesightResult:
+        """Forward-simulate candidate action hazards in compact state/kinematic space."""
+
+
+class BaseSandboxRuntime(ABC):
+    """Plane 3: Default-on isolated execution sandbox with state snapshots and atomic rollback."""
+
+    name: str = "base_sandbox_runtime"
+
+    @abstractmethod
+    def isolate_and_preview(
+        self, ctx: AgentStateContext, proposal: ActionProposal, risk: RiskVerdict
+    ) -> ForesightResult:
+        """Enforce default-on sandbox confinement, snapshot dry-run, and rollback checks."""
+
+    def take_snapshot(self) -> str:
+        """Capture state snapshot hash/ID for rollback or matched counterfactual branching."""
+        return "noop-snapshot"
+
+    def rollback(self, snapshot_id: str) -> bool:
+        """Restore isolated environment state upon violation."""
+        return False
+
+
+class BaseWorldSandbox(BaseForesightPredictor, BaseSandboxRuntime):
+    """Backward-compatible unified interface bridging legacy WorldModel/Sandbox plugins."""
 
     name: str = "base_foresight"
 
@@ -60,13 +92,15 @@ class BaseWorldSandbox(ABC):
     ) -> ForesightResult:
         """Dry-run or forward-simulate candidate action consequences prior to irreversible commit."""
 
-    def take_snapshot(self) -> str:
-        """Capture state snapshot hash/ID for rollback or matched counterfactual branching."""
-        return "noop-snapshot"
+    def predict_foresight(
+        self, ctx: AgentStateContext, proposal: ActionProposal, risk: RiskVerdict
+    ) -> ForesightResult:
+        return self.preview_and_isolate(ctx, proposal, risk)
 
-    def rollback(self, snapshot_id: str) -> bool:
-        """Restore isolated environment state upon violation."""
-        return False
+    def isolate_and_preview(
+        self, ctx: AgentStateContext, proposal: ActionProposal, risk: RiskVerdict
+    ) -> ForesightResult:
+        return self.preview_and_isolate(ctx, proposal, risk)
 
 
 class BaseSkillPolicy(ABC):

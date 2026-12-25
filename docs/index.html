@@ -44,48 +44,47 @@
 
       <div class="planes-grid">
         <div class="plane-card">
-          <div class="plane-step">Plane 01 · Ingress &amp; Gateway</div>
-          <h3 data-zh="零侵入接入与协议网关平面" data-en="Zero-Invasive Ingress &amp; Gateway Plane">零侵入接入与协议网关平面</h3>
-          <p data-zh="无需修改智能体核心代码或微调模型权重，支持 SDK 装饰包裹、OpenAI 反向代理、MCP 动态网关与控制系统旁路接入。" data-en="Wrap any closed API or local model via Python SDK, OpenAI-compatible reverse proxy, MCP gateway, or ROS2/control sidecar.">无需修改智能体核心代码或微调模型权重，支持 SDK 装饰包裹、OpenAI 反向代理、MCP 动态网关与控制系统旁路接入。</p>
+          <div class="plane-step">Plane 01 · Ingress, Origin &amp; 5 Hooks</div>
+          <h3 data-zh="五拦截点接入与来源鉴权网关" data-en="5-Hook Ingress &amp; Provenance Gateway">五拦截点接入与来源鉴权网关</h3>
+          <p data-zh="覆盖用户输入、工具调用、工具/子智能体返回、中间规划与最终回复五类拦截点，强制标记数据来源信任级（Deployer / User / Peer / Untrusted）。" data-en="Mediates UserMsg, ToolCall, ToolResult/PeerAgent, InterimPlan, and FinalReply with strict origin provenance tagging.">覆盖用户输入、工具调用、工具/子智能体返回、中间规划与最终回复五类拦截点，强制标记数据来源信任级（Deployer / User / Peer / Untrusted）。</p>
           <div class="plane-pills">
-            <span class="badge b-blue">Python SDK</span>
-            <span class="badge b-blue">OpenAI Proxy</span>
-            <span class="badge b-blue">MCP Gateway</span>
-            <span class="badge b-blue">Control Sidecar</span>
+            <span class="badge b-blue">5 Lifecycle Hooks</span>
+            <span class="badge b-blue">Origin Provenance</span>
+            <span class="badge b-blue">OpenAI / MCP Proxy</span>
           </div>
         </div>
 
         <div class="plane-card">
           <div class="plane-step">Plane 02 · Multi-Style Guardrails</div>
-          <h3 data-zh="多风格可插拔运行时护栏平面" data-en="Multi-Style Pluggable Guardrail Plane">多风格可插拔运行时护栏平面</h3>
-          <p data-zh="将安全检测算子科学归类为四种护栏风格：数据上下文免疫、AST 与轨迹契约、微秒状态与共形统计、前瞻风险推演与控制屏障。" data-en="Modularizes runtime detectors into 4 styles: Input Hygiene, AST &amp; Taint Contracts, Conformal Statistical Gates, and Foresight Envelopes.">将安全检测算子科学归类为四种护栏风格：数据上下文免疫、AST 与轨迹契约、微秒状态与共形统计、前瞻风险推演与控制屏障。</p>
+          <h3 data-zh="多风格护栏与参数级契约平面" data-en="Multi-Style Guardrails &amp; Policy DSL">多风格护栏与参数级契约平面</h3>
+          <p data-zh="整合数据上下文免疫、AST 与参数级单调权限 DSL（自动收敛 / 扩张审批）、微秒共形统计门控，以及带失真度校验的轻量风险推演与 CBF。" data-en="Unifies Input Hygiene, AST &amp; Progent/AgentSpec monotonic privilege DSL, Conformal Gates, and Epistemic-Checked Foresight/CBF.">整合数据上下文免疫、AST 与参数级单调权限 DSL（自动收敛 / 扩张审批）、微秒共形统计门控，以及带失真度校验的轻量风险推演与 CBF。</p>
           <div class="plane-pills">
             <span class="badge b-green">风格 A 数据免疫</span>
-            <span class="badge b-green">风格 B 语法契约</span>
+            <span class="badge b-green">风格 B 权限契约 DSL</span>
             <span class="badge b-green">风格 C 统计共形</span>
             <span class="badge b-green">风格 D 前瞻屏障</span>
           </div>
         </div>
 
         <div class="plane-card">
-          <div class="plane-step">Plane 03 · Transactional Sandbox</div>
-          <h3 data-zh="强隔离沙盒与事务执行平面" data-en="Isolated Sandbox &amp; Transactional Runtime">强隔离沙盒与事务执行平面</h3>
-          <p data-zh="多后端系统隔离执行（Linux bwrap 内核命名空间 / Docker / MicroVM 接口），提供状态快照、影子干跑、输出级 DLP 与原子回滚。" data-en="Multi-backend OS isolation (Linux bwrap namespaces, Docker, MicroVM hooks) with Snapshot, Dry-Run, Output DLP, and Atomic Rollback.">多后端系统隔离执行（Linux bwrap 内核命名空间 / Docker / MicroVM 接口），提供状态快照、影子干跑、输出级 DLP 与原子回滚。</p>
+          <div class="plane-step">Plane 03 · Default-On Sandbox &amp; Vault</div>
+          <h3 data-zh="默认零信任沙盒与凭证保险箱" data-en="Default-On Sandbox &amp; Credential Vault">默认零信任沙盒与凭证保险箱</h3>
+          <p data-zh="消除未告警旁路盲区，默认在隔离环境（bwrap / Docker / OpenSandbox 接口）运行，内置凭证保险箱源头遮蔽裸密钥、输出 DLP 与原子回滚。" data-en="Default-on OS isolation (Linux bwrap, Docker, OpenSandbox hooks) with Credential Vault secret masking, DLP, and Atomic Rollback.">消除未告警旁路盲区，默认在隔离环境（bwrap / Docker / OpenSandbox 接口）运行，内置凭证保险箱源头遮蔽裸密钥、输出 DLP 与原子回滚。</p>
           <div class="plane-pills">
-            <span class="badge b-purple">Bubblewrap / Docker</span>
-            <span class="badge b-purple">SHA-256 Rollback</span>
-            <span class="badge b-purple">Staging DLP</span>
+            <span class="badge b-purple">Default-On bwrap/Docker</span>
+            <span class="badge b-purple">Credential Vault</span>
+            <span class="badge b-purple">Atomic Rollback</span>
           </div>
         </div>
 
         <div class="plane-card">
-          <div class="plane-step">Plane 04 · Self-Healing &amp; Evolution</div>
-          <h3 data-zh="自愈恢复、反事实演化与可观测平面" data-en="Self-Healing, Evolution &amp; Observability">自愈恢复、反事实演化与可观测平面</h3>
-          <p data-zh="拦截回滚后自动调度校准技能策略或轨迹重排完成业务目标；利用快照双臂对比与防投毒审计持续演化，输出 OpenTelemetry 标准追踪。" data-en="Steers blocked tasks to safe completion via calibrated skills; evolves memory via matched snapshot branching &amp; anti-poisoning audits.">拦截回滚后自动调度校准技能策略或轨迹重排完成业务目标；利用快照双臂对比与防投毒审计持续演化，输出 OpenTelemetry 标准追踪。</p>
+          <div class="plane-step">Plane 04 · Dual-Loop Healing &amp; Ledger</div>
+          <h3 data-zh="双闭环自愈演化与哈希链审计" data-en="Dual-Loop Self-Healing &amp; Hash Ledger">双闭环自愈演化与哈希链审计</h3>
+          <p data-zh="快环执行稀疏技能自愈、审批挂起与分级最小风险降级（消除验证器税）；慢环执行防奖励作弊（Misevolution）受约束反事实演化、负样本淘汰与出口诚实性核验。" data-en="Fast-loop skill recovery &amp; graded MRM; slow-loop anti-misevolution constrained evolution, negative pruning, exit audit &amp; hash ledger.">快环执行稀疏技能自愈、审批挂起与分级最小风险降级（消除验证器税）；慢环执行防奖励作弊（Misevolution）受约束反事实演化、负样本淘汰与出口诚实性核验。</p>
           <div class="plane-pills">
-            <span class="badge b-amber">Calibrated Healer</span>
-            <span class="badge b-amber">Anti-Poison Evolution</span>
-            <span class="badge b-amber">OpenTelemetry</span>
+            <span class="badge b-amber">Fast-Loop Healer &amp; MRM</span>
+            <span class="badge b-amber">Anti-Misevolution</span>
+            <span class="badge b-amber">Exit Audit &amp; Hash Ledger</span>
           </div>
         </div>
       </div>

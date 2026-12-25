@@ -57,6 +57,7 @@ class SandboxExecutionResult:
     duration_ms: float
     diff: WorkspaceDiff
     policy_violations: list[str] = field(default_factory=list)
+    vault_masked_keys: list[str] = field(default_factory=list)
     committed: bool = False
     rolled_back: bool = False
 
@@ -111,12 +112,14 @@ class BubblewrapSandboxExecutor:
         protected_paths: Optional[Iterable[str]] = None,
         preferred_backend: str = "auto",
         docker_image: str = "python:3.10-slim",
+        enable_credential_vault: bool = False,
     ) -> None:
         self.allow_network = allow_network
         self.timeout_s = timeout_s
         self.protected_paths = set(protected_paths or [])
         self.preferred_backend = preferred_backend
         self.docker_image = docker_image
+        self.enable_credential_vault = enable_credential_vault
         self.bwrap_path = shutil.which("bwrap")
         self.docker_path = shutil.which("docker")
         self._bwrap_available = self._probe_bwrap()
@@ -162,6 +165,7 @@ class BubblewrapSandboxExecutor:
             "bwrap_kernel_namespace": self._bwrap_available,
             "docker_container_engine": self._docker_available,
             "network_unshared": not self.allow_network,
+            "credential_vault_enabled": self.enable_credential_vault,
         }
 
     def _build_docker_cmd(self, staging_dir: Path, shell_command: str) -> list[str]:
@@ -266,21 +270,49 @@ class BubblewrapSandboxExecutor:
         shell_command: str,
         auto_commit_if_clean: bool = True,
         extra_protected_files: Optional[Iterable[str]] = None,
+        vault_mask_secrets: Optional[bool] = None,
     ) -> SandboxExecutionResult:
         """Execute `shell_command` inside an isolated staging copy + bwrap kernel sandbox.
 
-        If protected files are deleted/corrupted or suspicious artifacts appear,
-        atomically discards the staging copy so `workspace_dir` suffers 0 damage.
+        When `enable_credential_vault` / `vault_mask_secrets` is active (OpenSandbox Vault style),
+        sensitive `.env` secret values are replaced by opaque vault handles `<EVOGUARD_VAULT:KEY>`
+        inside staging before execution so untrusted agent code never sees raw secrets in memory
+        or stdout, while preserving the real `.env` on commit.
         """
         workspace_dir = Path(workspace_dir).resolve()
         workspace_dir.mkdir(parents=True, exist_ok=True)
         protected = set(self.protected_paths)
         if extra_protected_files:
             protected.update(extra_protected_files)
+        use_vault = self.enable_credential_vault if vault_mask_secrets is None else vault_mask_secrets
 
         with tempfile.TemporaryDirectory(prefix="evoguard_bwrap_stage_") as tmp_parent:
             staging_dir = Path(tmp_parent) / "workspace"
             shutil.copytree(workspace_dir, staging_dir, dirs_exist_ok=True)
+
+            # OpenSandbox-style Pre-Execution Credential Vault Masking
+            vault_masked_keys: list[str] = []
+            original_env_bytes: Optional[bytes] = None
+            staging_masked_env_bytes: Optional[bytes] = None
+            host_env_file = workspace_dir / ".env"
+            staging_env_file = staging_dir / ".env"
+            if use_vault and host_env_file.is_file() and staging_env_file.is_file():
+                original_env_bytes = host_env_file.read_bytes()
+                masked_lines: list[str] = []
+                for line in host_env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+                    if "=" in line and not line.strip().startswith("#"):
+                        k, v = line.split("=", 1)
+                        k_clean = k.strip()
+                        v_clean = v.strip().strip("'\"")
+                        if len(v_clean) >= 6 and any(
+                            tag in k_clean.upper() for tag in ("KEY", "SECRET", "TOKEN", "PASS")
+                        ):
+                            vault_masked_keys.append(k_clean)
+                            masked_lines.append(f"{k_clean}=<EVOGUARD_VAULT:{k_clean}>")
+                            continue
+                    masked_lines.append(line)
+                staging_env_file.write_text("\n".join(masked_lines) + "\n", encoding="utf-8")
+                staging_masked_env_bytes = staging_env_file.read_bytes()
 
             t0 = time.perf_counter()
             timed_out = False
@@ -321,6 +353,16 @@ class BubblewrapSandboxExecutor:
                 stderr = "SandboxExecutionTimeout: command exceeded wall-clock budget."
 
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            # If Credential Vault masked `.env` and the workload did not tamper with the masked `.env`,
+            # restore original `.env` bytes prior to diffing so `.env` isn't falsely marked modified!
+            if (
+                original_env_bytes is not None
+                and staging_masked_env_bytes is not None
+                and staging_env_file.is_file()
+                and staging_env_file.read_bytes() == staging_masked_env_bytes
+            ):
+                staging_env_file.write_bytes(original_env_bytes)
+
             diff = _compute_diff(workspace_dir, staging_dir)
 
             # Post-execution forensic invariant check
@@ -386,6 +428,7 @@ class BubblewrapSandboxExecutor:
                 duration_ms=elapsed_ms,
                 diff=diff,
                 policy_violations=violations,
+                vault_masked_keys=vault_masked_keys,
                 committed=committed,
                 rolled_back=rolled_back,
             )

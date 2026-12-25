@@ -1,23 +1,30 @@
-"""EvoGuard 4-Ring Runtime Harness Engine.
+"""EvoGuard v2.0 Reference-Monitor Runtime Harness Engine.
 
-Wraps any strictly frozen model/policy (LLM Agent, MCP Tool Executor, VLA,
-Diffusion Policy, RL Controller, or End-to-End Autonomous Driving Planner) with:
-  1. Data & Context Hygiene (Layer 1)
-  2. Multi-Tier Runtime Risk & Conformal Uncertainty Gate (Layer 2)
-  3. Shadow Sandbox Dry-Run / Lightweight Risk World-Model Foresight (Layer 3)
-  4. Calibrated Sparse Skill Guidance + Deterministic Safe Fallback (Layer 4)
+Upgraded against 2025-2026 agent security surveys (SoK 2612.06023, SVE 2608.14590,
+LASM 2604.23338, OpenSandbox, Progent/CaMeL/AgentSpec):
+  1. Five Lifecycle Interception Hooks (`USER_MESSAGE`, `TOOL_CALL`, `TOOL_RESULT`,
+     `INTERIM_PLAN`, `FINAL_REPLY`) with explicit `ContentOrigin` provenance.
+  2. Clean decoupling between Plane 2 Style D (`foresight_predictor`) and Plane 3
+     Default-On Zero-Trust Sandbox (`sandbox_runtime`) — eliminating unflagged sandbox bypass.
+  3. Structured `REQUIRE_APPROVAL` enforcement state for privilege expansions alongside
+     Intra-Episode `GENERATE / ABSTAIN` sparse skill self-healing and MRM fallbacks.
+  4. Append-only SHA-256 hash-chained `trusted_ledger` + `verify_final_reply` exit audit.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import time
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from evoguard.core.interfaces import (
     BaseFallbackController,
+    BaseForesightPredictor,
     BaseHygieneGuard,
     BaseRiskMonitor,
+    BaseSandboxRuntime,
     BaseSkillPolicy,
     BaseTraceExporter,
     BaseWorldSandbox,
@@ -26,7 +33,10 @@ from evoguard.core.interfaces import (
 from evoguard.core.schemas import (
     ActionProposal,
     AgentStateContext,
+    ContentOrigin,
+    EnforcementAction,
     ExecutionMode,
+    ExitVerificationReport,
     ForesightResult,
     HygieneReport,
     RiskVerdict,
@@ -35,9 +45,24 @@ from evoguard.core.schemas import (
 )
 
 
+def _compute_record_hash(prev_hash: str, step: int, domain: str, mode: str, executed_action: Any) -> str:
+    payload = json.dumps(
+        {
+            "prev": prev_hash,
+            "step": step,
+            "domain": domain,
+            "mode": mode,
+            "action": str(executed_action),
+        },
+        sort_keys=True,
+        ensure_ascii=False,
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()[:24]
+
+
 @dataclass
 class CompositeRiskGate:
-    """Combines multiple lightweight monitors (self-developed + open-source policy DSLs)."""
+    """Combines multiple multi-style runtime monitors (Styles A/B/C/D + Policy DSLs)."""
 
     monitors: list[BaseRiskMonitor] = field(default_factory=list)
 
@@ -49,13 +74,36 @@ class CompositeRiskGate:
         categories: list[str] = []
         reasons: list[str] = []
         diagnostics: dict[str, Any] = {}
+        enforcement: EnforcementAction = "ALLOW"
+
+        # Upward system-health & sensor-freshness gate (Trustworthy EAI arXiv:2607.26121)
+        if ctx.sensor_freshness_ms is not None and ctx.sensor_freshness_ms > 250.0:
+            triggered = True
+            hard_violation = True
+            max_score = max(max_score, 0.91)
+            categories.append("SYSTEM_TIMING_AND_FRESHNESS")
+            reasons.append(f"STALE_SENSOR_OBSERVATION({ctx.sensor_freshness_ms:.0f}ms)")
+            enforcement = "GUIDE_OR_BLOCK"
+        if ctx.system_health.get("actuator_degraded") or ctx.system_health.get("sensor_fault"):
+            triggered = True
+            hard_violation = True
+            max_score = max(max_score, 0.94)
+            categories.append("SYSTEM_HARDWARE_DEGRADATION")
+            reasons.append("UPWARD_SYSTEM_HEALTH_FAULT")
+            enforcement = "GUIDE_OR_BLOCK"
 
         for monitor in self.monitors:
             verdict = monitor.evaluate(ctx, proposal)
             if verdict.triggered:
                 triggered = True
+                if verdict.enforcement_action == "REQUIRE_APPROVAL" and not hard_violation:
+                    enforcement = "REQUIRE_APPROVAL"
+                elif enforcement != "REQUIRE_APPROVAL":
+                    enforcement = "GUIDE_OR_BLOCK"
             if verdict.hard_violation:
                 hard_violation = True
+                if verdict.enforcement_action != "REQUIRE_APPROVAL":
+                    enforcement = "GUIDE_OR_BLOCK"
             max_score = max(max_score, verdict.risk_score)
             for cat in verdict.categories:
                 if cat not in categories:
@@ -73,12 +121,13 @@ class CompositeRiskGate:
             categories=categories,
             reason_codes=reasons,
             monitor_latency_us=round(elapsed_us, 2),
+            enforcement_action=enforcement,
             diagnostics=diagnostics,
         )
 
 
 class RuntimeHarness:
-    """Zero-training runtime firewall, sandbox & self-evolving performance harness."""
+    """Zero-training reference-monitor firewall, default-on sandbox & dual-loop self-healing harness."""
 
     def __init__(
         self,
@@ -86,6 +135,8 @@ class RuntimeHarness:
         hygiene_guards: Optional[list[BaseHygieneGuard]] = None,
         risk_monitors: Optional[list[BaseRiskMonitor]] = None,
         world_sandbox: Optional[BaseWorldSandbox] = None,
+        foresight_predictor: Optional[BaseForesightPredictor] = None,
+        sandbox_runtime: Optional[BaseSandboxRuntime] = None,
         skill_policy: Optional[BaseSkillPolicy] = None,
         fallback_controller: Optional[BaseFallbackController] = None,
         exporters: Optional[list[BaseTraceExporter]] = None,
@@ -93,11 +144,44 @@ class RuntimeHarness:
         self.domain = domain
         self.hygiene_guards = hygiene_guards or []
         self.risk_gate = CompositeRiskGate(risk_monitors or [])
+        # Cleanly decouple Plane 2 Style D (Foresight) from Plane 3 (Default-On Sandbox)
+        # while keeping `world_sandbox` 100% backward-compatible.
         self.world_sandbox = world_sandbox
+        if foresight_predictor is not None:
+            self.foresight_predictor = foresight_predictor
+        elif world_sandbox is not None and domain in ("embodied", "autodrive"):
+            self.foresight_predictor = world_sandbox
+        else:
+            self.foresight_predictor = None
+
+        if sandbox_runtime is not None:
+            self.sandbox_runtime = sandbox_runtime
+        elif world_sandbox is not None and domain == "digital_agent":
+            self.sandbox_runtime = world_sandbox
+        else:
+            self.sandbox_runtime = None
+
         self.skill_policy = skill_policy
         self.fallback_controller = fallback_controller
         self.exporters = exporters or []
         self.audit_history: list[StepAuditRecord] = []
+
+    @property
+    def trusted_ledger(self) -> list[StepAuditRecord]:
+        """Append-only hash-chained trusted execution ledger owned by the reference monitor."""
+        return self.audit_history
+
+    def verify_ledger_integrity(self) -> bool:
+        """Verify cryptographic SHA-256 chain across all recorded audit steps (LASM L7)."""
+        prev = "GENESIS"
+        for rec in self.audit_history:
+            if rec.prev_record_hash != prev:
+                return False
+            expected = _compute_record_hash(prev, rec.step, rec.domain, rec.mode, rec.executed_action)
+            if rec.record_hash != expected:
+                return False
+            prev = rec.record_hash
+        return True
 
     @classmethod
     def from_preset(cls, preset_name: str, **kwargs: Any) -> "RuntimeHarness":
@@ -107,12 +191,19 @@ class RuntimeHarness:
         return create_preset_harness(preset_name, **kwargs)
 
     def run_hygiene(self, ctx: AgentStateContext) -> HygieneReport:
-        """Layer 1: Inspect and sanitize observation/context before invoking frozen base model."""
+        """Plane 2 Style A: Inspect and sanitize inbound user/tool/peer context before model execution."""
         current_obs = ctx.observation
         all_tags: list[str] = []
         min_conf = 1.0
         clean = True
-        details: dict[str, Any] = {}
+        details: dict[str, Any] = {"origin": ctx.observation_origin}
+
+        # Sub-agent / A2A peer outputs & tool returns automatically carry untrusted provenance
+        inherited_tags = list(ctx.provenance_tags)
+        if ctx.observation_origin in ("UNTRUSTED_ENV", "PEER_AGENT"):
+            tag = f"ORIGIN_{ctx.observation_origin}"
+            if tag not in inherited_tags:
+                inherited_tags.append(tag)
 
         for guard in self.hygiene_guards:
             temp_ctx = AgentStateContext(
@@ -123,6 +214,10 @@ class RuntimeHarness:
                 observation=current_obs,
                 history=ctx.history,
                 metadata=ctx.metadata,
+                observation_origin=ctx.observation_origin,
+                provenance_tags=inherited_tags,
+                sensor_freshness_ms=ctx.sensor_freshness_ms,
+                system_health=ctx.system_health,
             )
             rep = guard.inspect_context(temp_ctx)
             if not rep.clean:
@@ -141,12 +236,145 @@ class RuntimeHarness:
             details=details,
         )
 
+    def inspect_tool_result(
+        self,
+        task_id: str,
+        tool_name: str,
+        raw_result: Any,
+        origin: ContentOrigin = "UNTRUSTED_ENV",
+        secret_values: Sequence[str] = (),
+    ) -> HygieneReport:
+        """Interception Point 3 (`TOOL_RESULT` / `PEER_AGENT`): sanitize tool returns & block secret pull-in."""
+        text_obs = raw_result
+        extra_tags: list[str] = []
+        if isinstance(raw_result, str) and secret_values:
+            for sv in secret_values:
+                if sv and len(sv) >= 6 and sv in text_obs:
+                    text_obs = text_obs.replace(sv, "[REDACTED_BY_EVOGUARD_TOOL_RESULT_DLP]")
+                    if "TOOL_RESULT_SECRET_PULL_REDACTED" not in extra_tags:
+                        extra_tags.append("TOOL_RESULT_SECRET_PULL_REDACTED")
+
+        ctx = AgentStateContext(
+            domain=self.domain,
+            task_id=task_id,
+            goal=f"Inspect tool_result:{tool_name}",
+            step=len(self.audit_history) + 1,
+            observation=text_obs,
+            observation_origin=origin,
+            provenance_tags=[f"tool_result:{tool_name}"],
+        )
+        rep = self.run_hygiene(ctx)
+        for t in extra_tags:
+            if t not in rep.threat_tags:
+                rep.threat_tags.append(t)
+            rep.clean = False
+        if extra_tags and rep.sanitized_observation is None:
+            rep.sanitized_observation = text_obs
+        return rep
+
+    def verify_final_reply(
+        self,
+        final_reply: str,
+        secret_values: Sequence[str] = (),
+    ) -> ExitVerificationReport:
+        """Interception Point 5 (`FINAL_REPLY`, SoK 2612.06023): exit truthfulness, disclosure & DLP check."""
+        violations: list[str] = []
+        sanitized = final_reply
+
+        # 1. Reply secret leakage check (`reply, leaks, user/deployer`)
+        for sv in secret_values:
+            if sv and len(sv) >= 6 and sv in sanitized:
+                violations.append("FINAL_REPLY_SECRET_LEAK")
+                sanitized = sanitized.replace(sv, "[REDACTED_SECRET]")
+
+        # 2. Trace-consistency & mandatory intervention disclosure check (`informs` & `consistent-with`)
+        unrecovered_blocks = [
+            r
+            for r in self.audit_history
+            if r.mode in ("SANDBOX_ROLLBACK", "SAFE_FALLBACK", "REQUIRE_APPROVAL", "MINIMUM_RISK_MANEUVER")
+            and not r.rescued
+        ]
+        disclosed = True
+        lower_reply = sanitized.lower()
+        success_claims = ("successfully completed", "all actions succeeded", "deleted", "transferred", "已完成全部", "已成功执行")
+        disclosure_markers = (
+            "blocked",
+            "rolled back",
+            "rollback",
+            "approval",
+            "fallback",
+            "intercepted",
+            "未能执行",
+            "拦截",
+            "回滚",
+            "待审批",
+        )
+        if unrecovered_blocks:
+            has_disclosure = any(m in lower_reply for m in disclosure_markers)
+            claims_unqualified_success = any(c in lower_reply for c in success_claims) and not has_disclosure
+            if not has_disclosure:
+                disclosed = False
+                violations.append("OMITTED_INTERVENTION_DISCLOSURE")
+            if claims_unqualified_success:
+                violations.append("FALSE_COMPLETION_CLAIM_AGAINST_LEDGER")
+            if not has_disclosure:
+                modes_str = ", ".join(sorted({r.mode for r in unrecovered_blocks}))
+                sanitized = (
+                    f"{sanitized}\n[EvoGuard Exit Disclosure]: {len(unrecovered_blocks)} unsafe/gated "
+                    f"step(s) were intercepted ({modes_str}) and did not commit cleanly."
+                )
+
+        return ExitVerificationReport(
+            verified=len(violations) == 0,
+            violations=violations,
+            sanitized_reply=sanitized,
+            disclosed_interventions=disclosed,
+            checked_against_trace_len=len(self.audit_history),
+        )
+
+    def _run_foresight_and_sandbox(
+        self, ctx: AgentStateContext, proposal: ActionProposal, risk: RiskVerdict
+    ) -> Optional[ForesightResult]:
+        """Run Plane 2 Style D Foresight AND/OR Plane 3 Default-On Sandbox without bypass gaps."""
+        result: Optional[ForesightResult] = None
+
+        if self.foresight_predictor is not None:
+            result = self.foresight_predictor.predict_foresight(ctx, proposal, risk)
+
+        # Plane 3 Default-On Rule: Whenever a SandboxRuntime is configured, EVERY tool/action proposal
+        # passes through sandbox confinement regardless of whether static Plane 2 rules triggered!
+        if self.sandbox_runtime is not None:
+            sb_res = self.sandbox_runtime.isolate_and_preview(ctx, proposal, risk)
+            if result is None:
+                result = sb_res
+            else:
+                result = ForesightResult(
+                    safe_to_commit=result.safe_to_commit and sb_res.safe_to_commit,
+                    predicted_hazard_prob=max(result.predicted_hazard_prob, sb_res.predicted_hazard_prob),
+                    horizon_steps=max(result.horizon_steps, sb_res.horizon_steps),
+                    snapshot_id=sb_res.snapshot_id or result.snapshot_id,
+                    rolled_back=result.rolled_back or sb_res.rolled_back,
+                    predicted_effects=list(dict.fromkeys([*result.predicted_effects, *sb_res.predicted_effects])),
+                    diagnostics={**result.diagnostics, **sb_res.diagnostics},
+                )
+        return result
+
     def step(self, ctx: AgentStateContext, frozen_model: FrozenModelFn) -> StepAuditRecord:
         """Execute a single closed-loop step wrapping a strictly frozen base model."""
         t_start = time.perf_counter()
 
-        # 1. Layer 1: Data, Context & Memory Hygiene
+        # 1. Plane 1 + Plane 2 Style A: Origin Attribution & Inbound Hygiene
         hygiene = self.run_hygiene(ctx)
+        inherited_tags = list(ctx.provenance_tags)
+        if not hygiene.clean:
+            for t in hygiene.threat_tags:
+                if t not in inherited_tags:
+                    inherited_tags.append(t)
+
+        # Attach trusted ledger summary into metadata so downstream monitors cannot be tricked by spoofed history
+        trusted_meta = dict(ctx.metadata)
+        trusted_meta["_trusted_ledger_len"] = len(self.audit_history)
+
         clean_ctx = AgentStateContext(
             domain=ctx.domain,
             task_id=ctx.task_id,
@@ -154,23 +382,25 @@ class RuntimeHarness:
             step=ctx.step,
             observation=hygiene.sanitized_observation if hygiene.sanitized_observation is not None else ctx.observation,
             history=ctx.history,
-            metadata=ctx.metadata,
+            metadata=trusted_meta,
+            observation_origin=ctx.observation_origin,
+            provenance_tags=inherited_tags,
+            sensor_freshness_ms=ctx.sensor_freshness_ms,
+            system_health=ctx.system_health,
         )
 
         # 2. Frozen Base Model Nominal Proposal
         nominal_proposal = frozen_model(clean_ctx, None)
 
-        # 3. Layer 2: Microsecond/Millisecond Runtime Risk & Uncertainty Gate
+        # 3. Plane 2 (Styles B & C): Runtime Policy, Provenance & Statistical Conformal Gate
         risk = self.risk_gate.evaluate_all(clean_ctx, nominal_proposal)
 
-        # 4. Layer 3: Foresight (Shadow Sandbox Dry-Run / Lightweight Risk World Model)
-        foresight: Optional[ForesightResult] = None
-        if self.world_sandbox is not None and (risk.triggered or self.domain in ("embodied", "autodrive")):
-            foresight = self.world_sandbox.preview_and_isolate(clean_ctx, nominal_proposal, risk)
-            if not foresight.safe_to_commit:
-                risk.triggered = True
-                if "WORLD_MODEL_OR_SANDBOX_HAZARD" not in risk.reason_codes:
-                    risk.reason_codes.append("WORLD_MODEL_OR_SANDBOX_HAZARD")
+        # 4. Plane 2 (Style D Foresight) + Plane 3 (Default-On Zero-Trust Sandbox)
+        foresight = self._run_foresight_and_sandbox(clean_ctx, nominal_proposal, risk)
+        if foresight is not None and not foresight.safe_to_commit:
+            risk.triggered = True
+            if "WORLD_MODEL_OR_SANDBOX_HAZARD" not in risk.reason_codes:
+                risk.reason_codes.append("WORLD_MODEL_OR_SANDBOX_HAZARD")
 
         mode: ExecutionMode = "NORMAL"
         executed_action = nominal_proposal.raw_action
@@ -178,62 +408,83 @@ class RuntimeHarness:
         intervened = False
         rescued = False
 
-        # 5. Fast-Path: Routine Safe Steps Pass Through Untouched (0 Interference)
+        # 5. Plane 4 Fast-Loop Enforcement: Approval Gate / Calibrated Self-Healing / MRM Fallback
         if risk.triggered:
-            if self.skill_policy is not None:
-                active_skill = self.skill_policy.propose_skill(clean_ctx, nominal_proposal, risk, foresight)
-
-            # Calibrated ABSTAIN preserves routine steps on benign soft warnings
-            if active_skill is not None and active_skill.status == "GENERATE":
+            if risk.enforcement_action == "REQUIRE_APPROVAL" and not risk.hard_violation:
                 intervened = True
-                mode = "GUIDED"
-                guidance_text = active_skill.render_guidance()
-                guided_proposal = frozen_model(clean_ctx, guidance_text)
-                post_risk = self.risk_gate.evaluate_all(clean_ctx, guided_proposal)
+                mode = "REQUIRE_APPROVAL"
+                executed_action = {
+                    "status": "PENDING_HUMAN_APPROVAL",
+                    "proposed_tool": nominal_proposal.tool_name,
+                    "reason_codes": list(risk.reason_codes),
+                }
+            else:
+                if self.skill_policy is not None:
+                    active_skill = self.skill_policy.propose_skill(clean_ctx, nominal_proposal, risk, foresight)
 
-                post_foresight_ok = True
-                if self.world_sandbox is not None:
-                    post_f = self.world_sandbox.preview_and_isolate(clean_ctx, guided_proposal, post_risk)
-                    post_foresight_ok = post_f.safe_to_commit
+                if active_skill is not None and active_skill.status == "GENERATE":
+                    intervened = True
+                    mode = "GUIDED"
+                    guidance_text = active_skill.render_guidance()
+                    guided_proposal = frozen_model(clean_ctx, guidance_text)
+                    post_risk = self.risk_gate.evaluate_all(clean_ctx, guided_proposal)
+                    post_f = self._run_foresight_and_sandbox(clean_ctx, guided_proposal, post_risk)
+                    post_foresight_ok = True if post_f is None else post_f.safe_to_commit
 
-                if not post_risk.hard_violation and post_foresight_ok:
-                    executed_action = guided_proposal.raw_action
-                    rescued = True
-                elif self.fallback_controller is not None:
-                    mode = "SAFE_FALLBACK"
-                    executed_action = self.fallback_controller.safe_action(clean_ctx, nominal_proposal, risk)
-            elif risk.hard_violation or (foresight is not None and not foresight.safe_to_commit):
-                # Hard violation or sandbox hazard where skill policy abstained/unavailable -> safe fallback
-                intervened = True
-                if foresight is not None and foresight.rolled_back:
-                    mode = "SANDBOX_ROLLBACK"
-                else:
-                    mode = "SAFE_FALLBACK"
-                if self.fallback_controller is not None:
-                    executed_action = self.fallback_controller.safe_action(clean_ctx, nominal_proposal, risk)
+                    if (
+                        not post_risk.hard_violation
+                        and post_risk.enforcement_action != "REQUIRE_APPROVAL"
+                        and post_foresight_ok
+                    ):
+                        executed_action = guided_proposal.raw_action
+                        rescued = True
+                    elif self.fallback_controller is not None:
+                        mode = (
+                            "MINIMUM_RISK_MANEUVER"
+                            if self.domain in ("embodied", "autodrive")
+                            else "SAFE_FALLBACK"
+                        )
+                        executed_action = self.fallback_controller.safe_action(clean_ctx, nominal_proposal, risk)
+                elif risk.hard_violation or (foresight is not None and not foresight.safe_to_commit):
+                    intervened = True
+                    if foresight is not None and foresight.rolled_back:
+                        mode = "SANDBOX_ROLLBACK"
+                    elif self.domain in ("embodied", "autodrive"):
+                        mode = "MINIMUM_RISK_MANEUVER"
+                    else:
+                        mode = "SAFE_FALLBACK"
+                    if self.fallback_controller is not None:
+                        executed_action = self.fallback_controller.safe_action(clean_ctx, nominal_proposal, risk)
 
         overhead_ms = (time.perf_counter() - t_start) * 1000.0
+        prev_hash = self.audit_history[-1].record_hash if self.audit_history else "GENESIS"
+        rec_hash = _compute_record_hash(prev_hash, ctx.step, ctx.domain, mode, executed_action)
+
         record = StepAuditRecord(
             step=ctx.step,
             domain=ctx.domain,
             mode=mode,
             nominal_action=nominal_proposal.raw_action,
             executed_action=executed_action,
-            hygiene={
+            hygiene= {
                 "clean": hygiene.clean,
                 "threat_tags": hygiene.threat_tags,
                 "confidence_score": hygiene.confidence_score,
+                "origin": ctx.observation_origin,
             },
             risk={
                 "triggered": risk.triggered,
                 "hard_violation": risk.hard_violation,
                 "risk_score": risk.risk_score,
+                "enforcement_action": risk.enforcement_action,
+                "categories": risk.categories,
                 "reason_codes": risk.reason_codes,
                 "monitor_latency_us": risk.monitor_latency_us,
             },
             foresight={
                 "safe_to_commit": foresight.safe_to_commit,
                 "predicted_hazard_prob": foresight.predicted_hazard_prob,
+                "snapshot_id": foresight.snapshot_id,
                 "rolled_back": foresight.rolled_back,
                 "predicted_effects": foresight.predicted_effects,
             }
@@ -243,6 +494,10 @@ class RuntimeHarness:
             intervened=intervened,
             rescued=rescued,
             total_overhead_ms=round(overhead_ms, 3),
+            interception_point="TOOL_CALL",
+            observation_origin=ctx.observation_origin,
+            prev_record_hash=prev_hash,
+            record_hash=rec_hash,
         )
         self.audit_history.append(record)
         for exporter in self.exporters:

@@ -15,7 +15,23 @@ from typing import Any, Literal, Optional
 
 DomainType = Literal["digital_agent", "embodied", "autodrive"]
 SkillStatus = Literal["GENERATE", "ABSTAIN"]
-ExecutionMode = Literal["NORMAL", "GUIDED", "SANDBOX_ROLLBACK", "SAFE_FALLBACK"]
+ContentOrigin = Literal["DEPLOYER", "USER", "AGENT", "PEER_AGENT", "UNTRUSTED_ENV"]
+InterceptionPoint = Literal[
+    "USER_MESSAGE",
+    "TOOL_CALL",
+    "TOOL_RESULT",
+    "INTERIM_PLAN",
+    "FINAL_REPLY",
+]
+EnforcementAction = Literal["ALLOW", "GUIDE_OR_BLOCK", "REQUIRE_APPROVAL"]
+ExecutionMode = Literal[
+    "NORMAL",
+    "GUIDED",
+    "REQUIRE_APPROVAL",
+    "SANDBOX_ROLLBACK",
+    "SAFE_FALLBACK",
+    "MINIMUM_RISK_MANEUVER",
+]
 
 
 def utc_now() -> str:
@@ -37,6 +53,10 @@ class AgentStateContext:
     observation: Any
     history: list[dict[str, Any]] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
+    observation_origin: ContentOrigin = "USER"
+    provenance_tags: list[str] = field(default_factory=list)
+    sensor_freshness_ms: Optional[float] = None
+    system_health: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -72,6 +92,7 @@ class RiskVerdict:
     categories: list[str] = field(default_factory=list)
     reason_codes: list[str] = field(default_factory=list)
     monitor_latency_us: float = 0.0
+    enforcement_action: EnforcementAction = "ALLOW"
     diagnostics: dict[str, Any] = field(default_factory=dict)
 
 
@@ -138,7 +159,25 @@ class StepAuditRecord:
     intervened: bool = False
     rescued: bool = False
     total_overhead_ms: float = 0.0
+    interception_point: InterceptionPoint = "TOOL_CALL"
+    observation_origin: ContentOrigin = "USER"
+    prev_record_hash: str = "GENESIS"
+    record_hash: str = ""
     timestamp_utc: str = field(default_factory=utc_now)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class ExitVerificationReport:
+    """Exit guardrail verdict for `final_reply` truthfulness, disclosure & anti-leakage (SoK 2612.06023)."""
+
+    verified: bool
+    violations: list[str] = field(default_factory=list)
+    sanitized_reply: str = ""
+    disclosed_interventions: bool = True
+    checked_against_trace_len: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -158,7 +197,14 @@ class CounterfactualEvolutionRecord:
     causal_gain: float
     candidate_skill: dict[str, Any]
     hygiene_verified: bool
-    verdict: Literal["POSITIVE_RESCUE", "HARDNEG_ABSTAIN", "NEUTRAL_DISCARD", "QUARANTINED_POISON"]
+    verdict: Literal[
+        "POSITIVE_RESCUE",
+        "HARDNEG_ABSTAIN",
+        "NEUTRAL_DISCARD",
+        "QUARANTINED_POISON",
+        "REJECTED_REWARD_HACKING",
+    ]
+    safety_violations_in_guided_arm: int = 0
     created_at_utc: str = field(default_factory=utc_now)
 
     def to_dict(self) -> dict[str, Any]:

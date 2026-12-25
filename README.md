@@ -12,20 +12,20 @@
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ Plane 1 · Ingress & Protocol Gateways                                      │
-│   Python SDK Wrapper  ·  OpenAI /v1 Proxy  ·  MCP Security Proxy  ·  ROS2  │
+│ Plane 1 · 5-Hook Ingress & Origin Provenance Gateways                      │
+│   UserMsg / ToolCall / ToolResult / PeerAgent / FinalReply · OpenAI & MCP  │
 ├────────────────────────────────────────────────────────────────────────────┤
 │ Plane 2 · Pluggable Multi-Style Runtime Guardrails                         │
-│   • Style A (Data & Memory Hygiene)   : Prompt injection & outlier trust   │
-│   • Style B (AST & Policy-as-Code)    : CodeShield AST, Taint DSL, MCP Pin │
+│   • Style A (Data & Memory Hygiene)   : Prompt/Result DLP & outlier trust  │
+│   • Style B (AST & Policy-as-Code)    : CodeShield, AgentSpec/Progent DSL  │
 │   • Style C (Statistical & Conformal) : <20µs loop gate & Conformal OOD    │
-│   • Style D (Foresight & Envelopes)   : Lightweight risk world model & CBF │
+│   • Style D (Foresight & Envelopes)   : Epistemic-checked WorldModel & CBF │
 ├────────────────────────────────────────────────────────────────────────────┤
-│ Plane 3 · Transactional Isolated Execution Sandboxes                       │
-│   Linux Bubblewrap (bwrap) / Docker / MicroVM Hooks · Snapshot & Rollback  │
+│ Plane 3 · Default-On Transactional Sandboxes & Credential Vault            │
+│   Linux Bubblewrap (bwrap) / Docker / OpenSandbox Hooks · Vault & Rollback │
 ├────────────────────────────────────────────────────────────────────────────┤
-│ Plane 4 · Runtime Self-Healing, Anti-Poisoned Evolution & Observability    │
-│   Calibrated GENERATE/ABSTAIN Healer · Counterfactual D+ · OpenTelemetry   │
+│ Plane 4 · Dual-Loop Self-Healing, Anti-Misevolution & Hash-Chained Ledger  │
+│   Fast-Loop Healer/MRM · Constrained Counterfactual D+ · Exit Audit/OTel   │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
