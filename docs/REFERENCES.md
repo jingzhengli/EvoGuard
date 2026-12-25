@@ -127,3 +127,22 @@
 - **`Reflexion`**: [GitHub](https://github.com/noahshinn/reflexion) ｜ [arXiv:2303.11366](https://arxiv.org/abs/2303.11366)
 - **`ExpeL`**: https://arxiv.org/abs/2308.10144
 - **`AWM` (Agent Workflow Memory)**: https://arxiv.org/abs/2409.07429
+
+---
+
+## 流派 7 · 主动欺骗防御、金丝雀诱饵与智能体蜜罐 (Active Deception, Honeytokens & Agentic Honeypots)
+- **综述与知识系统化 (SoK & Empirical Foundations)**:
+  - **[2025.10 SoK]** *SoK: Honeypots & LLMs, More Than the Sum of Their Parts?* — https://arxiv.org/abs/2510.25939
+  - **[2026.06 GameSec]** *Honeyquest for LLMs: Rethinking Cyber Deception for AI Attackers* — https://arxiv.org/abs/2606.21037
+  - **[2026.11 Empirical]** *Optional Traps: An Empirical Study of LLM Agents Against Credential Deception and Alert-Driven Revocation* — https://arxiv.org/abs/2611.19295
+  - **[2026.08 Theory]** *When Agents Talk: Honeytokens under Shared Memory* — https://arxiv.org/abs/2608.11436
+- **外部恶意智能体诱捕与影子分流 (External Anti-Agent Honeypots & Shadow Sinks)**:
+  - **`LLM Agent Honeypot`** (*Monitoring AI Hacking Agents in the Wild*, Palisade Research): [arXiv:2410.13919](https://arxiv.org/abs/2410.13919) ｜ [GitHub](https://github.com/PalisadeResearch/llm-honeypot)
+  - **`Gingerbread House`** (*Source-Planned Honeypots That Lure Autonomous Attackers into an Isolated Shadow*, 2026.11): https://arxiv.org/abs/2611.07611
+  - *Adaptive LLM-Driven Honeypots vs. LLM-Driven Attackers: Does Narrative Coherence Improve Deception?* (2026.11): https://arxiv.org/abs/2611.22589
+  - **Open-Source Deception Frameworks**: [`Beelzebub` (SSH/HTTP/MCP Honeypot)](https://github.com/mariocandela/beelzebub) ｜ [`Galah` (LLM Web Honeypot)](https://github.com/0x4D31/galah)
+- **内部被劫持/失控智能体的幽灵工具、金丝雀与投机蜜罐 (In-Workflow Decoy Tools, Insider Control & Speculative Honeypots)**:
+  - **`AgentShield`** (*Deception-based Compromise Detection for Tool-using LLM Agents*, 2026.05): https://arxiv.org/abs/2605.11026
+  - *Honeypots for AI Agent Insider Threats* (IAPS, 2026.10): https://arxiv.org/abs/2610.26664
+  - **`Speculative Safety Honeypot`** (*Toward Proactive Defense Against Multi-turn Agent Attacks*, 2026.09): https://arxiv.org/abs/2609.39549
+  - **`HoneyMCP`** (Ghost MCP decoy tools for prompt-injection & recon detection): https://github.com/barvhaim/HoneyMCP
